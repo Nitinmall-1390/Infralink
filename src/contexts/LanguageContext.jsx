@@ -1,36 +1,36 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import en from '../locales/en.json';
-import kn from '../locales/kn.json';
+import { createContext, useState, useContext, useEffect } from 'react';
+import { LANGUAGES, translations } from '../i18n/translations';
 
 const LanguageContext = createContext();
-
-export const translations = { en, kn };
+const VALID_CODES = LANGUAGES.map((l) => l.code);
 
 export const LanguageProvider = ({ children }) => {
-  const [lang, setLang] = useState('en');
+  const [lang, setLangState] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('app_lang');
+      if (saved && VALID_CODES.includes(saved)) return saved;
+    }
+    return 'en';
+  });
 
   useEffect(() => {
-    const saved = localStorage.getItem('app_lang');
-    if (saved && (saved === 'en' || saved === 'kn')) {
-      setLang(saved);
-    }
-  }, []);
+    document.documentElement.lang = lang;
+    // Indic scripts need relaxed tracking / line-height on display type
+    document.body.classList.toggle('indic', lang !== 'en');
+  }, [lang]);
 
-  const toggleLanguage = () => {
-    const newLang = lang === 'en' ? 'kn' : 'en';
-    setLang(newLang);
-    localStorage.setItem('app_lang', newLang);
+  const setLang = (code) => {
+    if (!VALID_CODES.includes(code)) return;
+    setLangState(code);
+    localStorage.setItem('app_lang', code);
   };
 
   const t = (key) => {
-    if (translations[lang] && translations[lang][key]) {
-      return translations[lang][key];
-    }
-    return key;
+    return translations[lang]?.[key] ?? translations.en[key] ?? key;
   };
 
   return (
-    <LanguageContext.Provider value={{ lang, toggleLanguage, t }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, languages: LANGUAGES }}>
       {children}
     </LanguageContext.Provider>
   );

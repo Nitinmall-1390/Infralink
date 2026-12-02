@@ -1,23 +1,23 @@
-import React from 'react';
-import { Search, Filter, AlertCircle, Building, CheckCircle, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { Search, Filter, AlertCircle, Building, Clock, MapPin, FolderOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function AnalyticsPanel() {
-  const [results, setResults] = React.useState([]);
-  const [loading, setLoading] = React.useState(false);
-  const [searched, setSearched] = React.useState(false);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   // Form State
-  const [status, setStatus] = React.useState('ACTIVE');
-  const [pincode, setPincode] = React.useState('560001');
-  const [missingEventType, setMissingEventType] = React.useState('Inspection');
-  const [missingMonths, setMissingMonths] = React.useState('18');
+  const [status, setStatus] = useState('ACTIVE');
+  const [pincode, setPincode] = useState('560001');
+  const [missingEventType, setMissingEventType] = useState('Inspection');
+  const [missingMonths, setMissingMonths] = useState('18');
 
   const runQuery = async () => {
     setLoading(true);
     setSearched(true);
     try {
-      const response = await fetch('https://infralink-myw6.onrender.com/api/analytics/query', {
+      const response = await fetch('http://127.0.0.1:8000/api/analytics/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -46,18 +46,18 @@ export default function AnalyticsPanel() {
       <div className="ubid-header">
         <div>
           <h2 className="dash-card-title" style={{ fontSize: '1.75rem', marginBottom: '8px', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ padding: '10px', background: 'rgba(124, 255, 103, 0.1)', borderRadius: '14px', display: 'flex', boxShadow: '0 0 20px rgba(124, 255, 103, 0.1)' }}>
-              <Search size={32} style={{ color: 'var(--green)' }} />
+            <div style={{ padding: '10px', background: 'var(--accent-tint)', border: '1px solid var(--accent-line)', borderRadius: '14px', display: 'flex' }}>
+              <Search size={32} style={{ color: 'var(--color-accent-surface)' }} />
             </div>
             Advanced Analytics Query
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', marginLeft: '66px' }}>Cross-department filtering to identify compliance gaps and operational risks.</p>
+          <p style={{ color: 'var(--text-subtle)', fontSize: '1.1rem', marginLeft: '66px' }}>Cross-department filtering to identify compliance gaps and operational risks.</p>
         </div>
       </div>
 
-      <div className="dash-card glass-panel" style={{ padding: '32px', border: '1px solid var(--border2)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+      <div className="dash-card glass-panel" style={{ padding: '32px', border: '1px solid var(--border2)', boxShadow: 'var(--shadow-lift)' }}>
         <h3 className="dash-card-title" style={{ marginBottom: '28px', fontSize: '1.2rem' }}>
-          <Filter size={20} style={{ color: 'var(--purple)' }} />
+          <Filter size={20} style={{ color: 'var(--text-muted)' }} />
           Query Parameters
         </h3>
         
@@ -94,15 +94,15 @@ export default function AnalyticsPanel() {
           <div style={{ 
             gridColumn: '1 / -1', 
             padding: '24px', 
-            background: 'rgba(255, 59, 48, 0.03)', 
-            border: '1px solid rgba(255, 59, 48, 0.1)', 
-            borderRadius: '16px',
+            background: 'var(--danger-tint)', 
+            border: '1px solid var(--accent-2-line)', 
+            borderRadius: '12px 0 0 0',
             position: 'relative'
           }}>
-            <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: '#ff3b30' }} />
+            <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: 'var(--accent-2)' }} />
             
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', color: '#ff3b30', fontWeight: '700', fontSize: '0.95rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              <AlertCircle size={20} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', color: 'var(--text-h)', fontWeight: '600', fontSize: '0.95rem' }}>
+              <AlertCircle size={20} style={{ color: 'var(--color-danger-surface)' }} />
               Missing Compliance Event Filter
             </div>
 
@@ -147,35 +147,35 @@ export default function AnalyticsPanel() {
         <div className="dash-card glass-panel" style={{ padding: '32px', border: '1px solid var(--border2)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
             <h3 className="dash-card-title" style={{ fontSize: '1.2rem' }}>
-              <Building size={20} style={{ color: 'var(--green)' }} />
+              <Building size={20} style={{ color: 'var(--color-accent-text)' }} />
               Query Results
             </h3>
-            <span className="dash-badge" style={{ padding: '6px 14px', fontSize: '0.85rem', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)' }}>
+            <span className="dash-badge" style={{ padding: '6px 14px', fontSize: '0.85rem' }}>
               {results.length} Entities Found
             </span>
           </div>
           
           {results.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '60px', background: 'rgba(0,0,0,0.1)', borderRadius: '16px' }}>
-              <Search size={48} style={{ opacity: 0.2, marginBottom: '16px' }} />
-              <p style={{ fontSize: '1.1rem' }}>No businesses match these exact criteria.</p>
-              <p style={{ fontSize: '0.85rem', opacity: 0.6 }}>Try removing the pincode filter or changing the status.</p>
+            <div style={{ color: 'var(--text-subtle)', textAlign: 'center', padding: '60px', background: 'var(--surface2)', borderRadius: '12px' }}>
+              <Search size={48} style={{ opacity: 0.35, marginBottom: '16px', color: 'var(--text-subtle)' }} />
+              <p style={{ fontSize: '1.1rem', color: 'var(--text-h)' }}>No businesses match these exact criteria.</p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-subtle)', marginTop: '4px' }}>Try removing the pincode filter or changing the status.</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {results.map((ubidProfile) => (
                 <div key={ubidProfile.ubid} style={{ 
                   padding: '20px 24px', 
-                  background: 'rgba(255,255,255,0.02)', 
-                  borderRadius: '16px', 
+                  background: 'var(--surface)', 
+                  borderRadius: '12px 0 0 0', 
                   border: '1px solid var(--border)', 
                   transition: 'all 0.2s',
                   cursor: 'pointer'
                 }} className="result-item-hover">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                     <div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: '700', color: 'var(--text)' }}>{ubidProfile.canonical_name || ubidProfile.name}</div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--green)', fontFamily: 'monospace', marginTop: '4px' }}>{ubidProfile.ubid}</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-h)' }}>{ubidProfile.canonical_name || ubidProfile.name}</div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--color-accent-text)', fontFamily: 'JetBrains Mono, monospace', marginTop: '4px' }}>{ubidProfile.ubid}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
                       {ubidProfile.missing_compliance_events > 0 && (
@@ -184,17 +184,17 @@ export default function AnalyticsPanel() {
                           Missing {missingEventType}
                         </div>
                       )}
-                      <div className="dash-badge" style={{ padding: '5px 10px', fontSize: '0.75rem', background: 'rgba(255,255,255,0.04)' }}>
+                      <div className="dash-badge" style={{ padding: '5px 10px', fontSize: '0.75rem' }}>
                         {ubidProfile.event_count} events recorded
                       </div>
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    <div>📍 {ubidProfile.canonical_address || 'Address not on record'}</div>
-                    <div>📁 {ubidProfile.record_count} records · Risk: {Math.round(ubidProfile.risk_score || 0)}%</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><MapPin size={13} /> {ubidProfile.canonical_address || 'Address not on record'}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><FolderOpen size={13} /> {ubidProfile.record_count} records · Risk: {Math.round(ubidProfile.risk_score || 0)}%</div>
                     {ubidProfile.source_departments && ubidProfile.source_departments.length > 0 && (
-                      <div style={{ gridColumn: '1/-1' }}>
-                        🏛️ Registered in: {ubidProfile.source_departments.join(' · ')}
+                      <div style={{ gridColumn: '1/-1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Building size={13} /> Registered in: {ubidProfile.source_departments.join(' · ')}
                       </div>
                     )}
                   </div>

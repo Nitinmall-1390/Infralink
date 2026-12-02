@@ -12,10 +12,12 @@ export default function ReviewerPanel() {
 
   React.useEffect(() => {
     Promise.all([
-      fetch('https://infralink-myw6.onrender.com/api/review/pending').then(r => r.json()),
-      fetch('https://infralink-myw6.onrender.com/api/events/orphaned').then(r => r.json())
+      fetch('http://127.0.0.1:8000/api/review/pending').then(r => r.json()),
+      fetch('http://127.0.0.1:8000/api/events/orphaned').then(r => r.json())
     ]).then(([reviewData, orphanedData]) => {
-      setQueue((reviewData || []).filter(i => i && typeof i === 'object'));
+      // backend2 returns an array directly; backend1 returns { items: [] }
+      const reviewArr = Array.isArray(reviewData) ? reviewData : (reviewData?.items || []);
+      setQueue(reviewArr.filter(i => i && typeof i === 'object'));
       setOrphanedEvents((orphanedData || []).filter(i => i && typeof i === 'object'));
       setLoading(false);
     }).catch(err => {
@@ -29,7 +31,7 @@ export default function ReviewerPanel() {
     if (!ubid) return alert("Please enter a target UBID");
     
     try {
-      const res = await fetch('https://infralink-myw6.onrender.com/api/events/attach', {
+      const res = await fetch('http://127.0.0.1:8000/api/events/attach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ event_id: eventId, ubid })
@@ -55,17 +57,11 @@ export default function ReviewerPanel() {
   const [decisionToast, setDecisionToast] = useState(null);
 
   const handleAction = async (id, decision) => {
-    const item = queue.find(q => q.id === id);
     try {
-      const res = await fetch('https://infralink-myw6.onrender.com/api/review', {
+      const res = await fetch('http://127.0.0.1:8000/api/review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          link_id: id,
-          record_1_id: item?.record1?.id,
-          record_2_id: item?.record2?.id,
-          decision
-        })
+        body: JSON.stringify({ link_id: id, decision })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Review action failed');
@@ -73,9 +69,9 @@ export default function ReviewerPanel() {
       setQueue(q => q.filter(i => i.id !== id));
 
       // Show decision toast
-      const toastColor = decision === 'APPROVE' ? '#22c55e'
-                       : decision === 'REJECT'  ? '#ef4444'
-                       : '#f59e0b';
+      const toastColor = decision === 'APPROVE' ? 'var(--color-accent-text)'
+                       : decision === 'REJECT'  ? 'var(--color-danger-text)'
+                       : 'var(--text-muted)';
       setDecisionToast({
         color: toastColor,
         decision,
@@ -105,17 +101,17 @@ export default function ReviewerPanel() {
             exit={{ opacity: 0, y: -20 }}
             style={{
               position: 'fixed', top: '20px', right: '20px', zIndex: 9999,
-              background: 'rgba(15, 30, 15, 0.95)', border: '1px solid rgba(124,255,103,0.4)',
-              borderRadius: '14px', padding: '16px 20px', maxWidth: '380px',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
+              background: 'var(--surface)', border: '1px solid var(--accent-line)',
+              borderRadius: '12px 0 0 0', padding: '16px 20px', maxWidth: '380px',
+              boxShadow: 'var(--shadow-lift)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
-              <CheckCircle2 size={18} color="#7cff67" />
-              <span style={{ fontWeight: '700', color: '#7cff67', fontSize: '0.9rem' }}>Event Attached</span>
+              <CheckCircle2 size={18} color="var(--color-accent-text)" />
+              <span style={{ fontWeight: '700', color: 'var(--color-accent-text)', fontSize: '0.9rem' }}>Event Attached</span>
             </div>
-            <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.8)', marginLeft: '28px' }}>{attachToast.message}</div>
-            <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', marginLeft: '28px', marginTop: '4px' }}>{attachToast.sub}</div>
+            <div style={{ fontSize: '0.85rem', color: 'var(--text)', marginLeft: '28px' }}>{attachToast.message}</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '28px', marginTop: '4px' }}>{attachToast.sub}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -129,10 +125,10 @@ export default function ReviewerPanel() {
             exit={{ opacity: 0, y: -20 }}
             style={{
               position: 'fixed', top: '80px', right: '20px', zIndex: 9999,
-              background: 'rgba(10, 10, 20, 0.97)',
-              border: `1px solid ${decisionToast.color}55`,
-              borderRadius: '14px', padding: '16px 20px', maxWidth: '420px',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.6)'
+              background: 'var(--surface)',
+              border: `1px solid ${decisionToast.decision === 'REJECT' ? 'var(--color-danger-text)' : 'var(--accent-line)'}`,
+              borderRadius: '12px 0 0 0', padding: '16px 20px', maxWidth: '420px',
+              boxShadow: 'var(--shadow-lift)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
@@ -143,16 +139,16 @@ export default function ReviewerPanel() {
                  : 'Decision Deferred'}
               </span>
             </div>
-            <div style={{ fontSize: '0.84rem', color: 'rgba(255,255,255,0.8)', marginLeft: '28px', lineHeight: '1.5' }}>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text)', marginLeft: '28px', lineHeight: '1.5' }}>
               {decisionToast.message}
             </div>
             {decisionToast.ubid && (
-              <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.4)', marginLeft: '28px', marginTop: '6px', fontFamily: 'monospace' }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginLeft: '28px', marginTop: '6px', fontFamily: 'JetBrains Mono, monospace' }}>
                 Resulting UBID: {decisionToast.ubid}
                 {decisionToast.canonicalName && ` · ${decisionToast.canonicalName}`}
               </div>
             )}
-            <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.3)', marginLeft: '28px', marginTop: '4px' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: '28px', marginTop: '4px' }}>
               This decision is logged in the business profile audit trail.
             </div>
           </motion.div>
@@ -161,26 +157,26 @@ export default function ReviewerPanel() {
 
       <div className="dash-card-header">
         <h2 className="dash-card-title">
-          <UserCheck size={20} className="er-indigo" style={{ color: 'var(--indigo-light)' }} />
+          <UserCheck size={20} style={{ color: 'var(--color-accent-surface)' }} />
           Human-in-the-Loop Governance
         </h2>
         <span className="dash-badge">{queue.length} Pending Reviews</span>
       </div>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>
+      <p style={{ color: 'var(--text-subtle)', marginBottom: '32px' }}>
         Review edge cases where the AI model confidence falls between 80-95%. Your decisions directly retrain the EntityNet models.
       </p>
 
       <div className="review-queue">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>Loading pending reviews...</div>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-subtle)' }}>Loading pending reviews...</div>
         ) : (
         <AnimatePresence>
           {queue.length === 0 && (
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-              style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}
+              style={{ textAlign: 'center', padding: '40px', color: 'var(--text-subtle)' }}
             >
-              <Check size={48} style={{ color: 'var(--green)', margin: '0 auto 16px', opacity: 0.5 }} />
+              <Check size={48} style={{ color: 'var(--color-accent-surface)', margin: '0 auto 16px', opacity: 0.7 }} />
               <h3>All caught up!</h3>
               <p>The review queue is empty.</p>
             </motion.div>
@@ -204,8 +200,8 @@ export default function ReviewerPanel() {
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', textTransform: 'uppercase' }}>Candidate Entities</div>
-                    <div style={{ fontWeight: '600' }}>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Candidate Entities</div>
+                    <div style={{ fontWeight: '600', color: 'var(--text-h)' }}>
                       {item.record1?.source_department || 'Unknown'}: "{item.record1?.name || 'Unnamed'}"
                     </div>
                     <div style={{ fontWeight: '600', color: 'var(--text-muted)' }}>
@@ -214,7 +210,7 @@ export default function ReviewerPanel() {
                   </div>
                 </div>
                 <div className="review-reason">
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: '#fff' }}>
+                  <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: 'var(--text-h)' }}>
                     <BrainCircuit size={14} /> AI Reasoning
                   </strong>
                   Matched fields: {Array.isArray(item.matched_fields) ? item.matched_fields.join(', ') : 'None'}. 
@@ -225,15 +221,14 @@ export default function ReviewerPanel() {
               <div className="review-actions">
                 <button 
                   onClick={() => handleAction(item.id, 'APPROVE')}
-                  className="btn btn--sm" 
-                  style={{ background: 'rgba(124, 255, 103, 0.1)', color: 'var(--green)', border: '1px solid rgba(124, 255, 103, 0.3)' }}
+                  className="btn btn--primary btn--sm"
                 >
                   <Check size={14} /> Confirm Merge
                 </button>
                 <button 
                   onClick={() => handleAction(item.id, 'REJECT')}
-                  className="btn btn--sm" 
-                  style={{ background: 'rgba(255, 100, 100, 0.1)', color: '#ff6b6b', border: '1px solid rgba(255, 100, 100, 0.3)' }}
+                  className="btn btn--outline btn--sm"
+                  style={{ color: 'var(--color-danger-text)', borderColor: 'var(--color-danger-text)' }}
                 >
                   <X size={14} /> Reject Merge
                 </button>
@@ -252,26 +247,26 @@ export default function ReviewerPanel() {
 
       <div className="dash-card-header" style={{ marginTop: '48px' }}>
         <h2 className="dash-card-title">
-          <Clock size={20} className="er-warning" style={{ color: 'var(--yellow)' }} />
+          <Clock size={20} style={{ color: 'var(--color-danger-surface)' }} />
           Orphaned Events Queue
         </h2>
         <span className="dash-badge warning">{orphanedEvents.length} Pending Attachments</span>
       </div>
-      <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>
+      <p style={{ color: 'var(--text-subtle)', marginBottom: '32px' }}>
         Activity events that could not be automatically joined to a UBID. Manually review and attach them to the correct Canonical Profile.
       </p>
 
       <div className="review-queue">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>Loading orphaned events...</div>
+          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-subtle)' }}>Loading orphaned events...</div>
         ) : (
           <AnimatePresence>
             {orphanedEvents.length === 0 && (
               <motion.div 
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}
+                style={{ textAlign: 'center', padding: '40px', color: 'var(--text-subtle)' }}
               >
-                <Check size={48} style={{ color: 'var(--green)', margin: '0 auto 16px', opacity: 0.5 }} />
+                <Check size={48} style={{ color: 'var(--color-accent-surface)', margin: '0 auto 16px', opacity: 0.7 }} />
                 <h3>No Orphaned Events</h3>
                 <p>All activity signals are confidently linked.</p>
               </motion.div>
@@ -288,12 +283,12 @@ export default function ReviewerPanel() {
               >
                 <div className="review-details">
                   <div style={{ marginBottom: '8px' }}>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-subtle)', textTransform: 'uppercase' }}>Source: {event.source_department || 'Unknown'}</div>
-                    <div style={{ fontWeight: '600', fontSize: '1.1rem' }}>{(event.event_type || 'Event')} - {event.business_name || 'Generic Business'}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Source: {event.source_department || 'Unknown'}</div>
+                    <div style={{ fontWeight: '600', fontSize: '1.1rem', color: 'var(--text-h)' }}>{(event.event_type || 'Event')} - {event.business_name || 'Generic Business'}</div>
                     <div style={{ color: 'var(--text-muted)' }}>Date: {event.event_date ? new Date(event.event_date).toLocaleDateString() : 'Unknown Date'}</div>
                   </div>
                   <div className="review-reason">
-                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: '#fff' }}>
+                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: 'var(--text-h)' }}>
                       <BrainCircuit size={14} /> Description
                     </strong>
                     {event.description}
@@ -311,8 +306,8 @@ export default function ReviewerPanel() {
                   />
                   <button 
                     onClick={() => handleAttachEvent(event.id)}
-                    className="btn btn--sm" 
-                    style={{ width: '200px', background: 'rgba(124, 255, 103, 0.1)', color: 'var(--green)', border: '1px solid rgba(124, 255, 103, 0.3)' }}
+                    className="btn btn--primary btn--sm"
+                    style={{ width: '200px' }}
                   >
                     <Check size={14} /> Force Attach
                   </button>

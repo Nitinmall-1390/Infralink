@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { LayoutDashboard, Network, UserCheck, Fingerprint, ArrowLeft, AlertTriangle } from 'lucide-react';
-import Aurora from '../Aurora';
 import EntityResolution from './EntityResolution';
 import GraphVisualization from './GraphVisualization';
 import UBIDProfile from './UBIDProfile';
@@ -9,13 +8,14 @@ import AnalyticsPanel from './AnalyticsPanel';
 import RiskIntelligence from './RiskIntelligence';
 import NotificationBell from './NotificationBell';
 import ExportMenu from './ExportMenu';
-import LanguageToggle from '../LanguageToggle';
+import LanguagePicker from '../LanguagePicker';
 import ThemeToggle from '../ThemeToggle';
 import PipelineAnimation from './PipelineAnimation';
+import LogoMark from '../LogoMark';
 import { useLanguage } from '../../contexts/LanguageContext';
 import './Dashboard.css';
 
-const API_BASE = 'https://infralink-myw6.onrender.com/api';
+const API_BASE = 'http://127.0.0.1:8000/api';
 
 export default function Dashboard({ onBack }) {
   const [activeTab, setActiveTab] = useState('entity');
@@ -54,95 +54,80 @@ export default function Dashboard({ onBack }) {
       {/* Sidebar */}
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand" onClick={onBack}>
-          <span className="dashboard-brand-icon">⬡</span>
+          <LogoMark />
           <span>Infralink</span>
         </div>
-        
+
         <nav className="dashboard-nav">
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'entity' ? 'active' : ''}`}
             onClick={() => setActiveTab('entity')}
           >
-            <LayoutDashboard size={18} /> {t('Entity Resolution')}
+            <LayoutDashboard size={18} /> {t('dash.entity')}
           </button>
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'graph' ? 'active' : ''}`}
             onClick={() => setActiveTab('graph')}
           >
-            <Network size={18} /> {t('Knowledge Graph')}
+            <Network size={18} /> {t('dash.graph')}
           </button>
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'profile' ? 'active' : ''}`}
             onClick={() => setActiveTab('profile')}
           >
-            <Fingerprint size={18} /> {t('UBID Profile')}
+            <Fingerprint size={18} /> {t('dash.profile')}
           </button>
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'reviewer' ? 'active' : ''}`}
             onClick={() => setActiveTab('reviewer')}
           >
-            <UserCheck size={18} /> {t('Reviewer Panel')}
+            <UserCheck size={18} /> {t('dash.reviewer')}
           </button>
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'analytics' ? 'active' : ''}`}
             onClick={() => setActiveTab('analytics')}
           >
-            <Network size={18} /> {t('Analytics')}
+            <Network size={18} /> {t('dash.analytics')}
           </button>
-          <button 
+          <button
             className={`dashboard-nav-item ${activeTab === 'risk' ? 'active' : ''}`}
             onClick={() => setActiveTab('risk')}
           >
-            <AlertTriangle size={18} /> Risk Intelligence
+            <AlertTriangle size={18} /> {t('dash.risk')}
           </button>
         </nav>
 
         <div style={{ padding: '0 16px', marginTop: 'auto' }}>
-          <button 
+          <button
             className="dashboard-nav-item"
             onClick={onBack}
             style={{ color: 'var(--text-subtle)' }}
           >
-            <ArrowLeft size={18} /> Exit Platform
+            <ArrowLeft size={18} /> {t('dash.exit')}
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="dashboard-main">
-        {/* Background Effect for Dashboard */}
-        <div className="dashboard-aurora-wrapper">
-          <Aurora 
-            colorStops={["#7cff67", "#B497CF", "#5227FF"]}
-            blend={0.5} amplitude={0.5} speed={0.4}
-          />
-        </div>
-
         {/* Topbar */}
         <header className="dashboard-topbar">
-          <h1 style={{ fontFamily: 'Space Grotesk' }}>
-            {activeTab === 'entity' && 'AI Entity Resolution Engine'}
-            {activeTab === 'graph' && 'Global Knowledge Graph'}
-            {activeTab === 'profile' && 'Unified Business Intelligence'}
-            {activeTab === 'reviewer' && 'Governance & Review Queue'}
-            {activeTab === 'analytics' && 'Advanced Analytics & Queries'}
-            {activeTab === 'risk' && 'Risk Intelligence & Fraud Detection'}
-          </h1>
+          <h1>{t(`dash.title.${activeTab}`)}</h1>
           <div className="dashboard-topbar-actions">
             <ThemeToggle />
-            <LanguageToggle />
-            <button 
-              onClick={runPipeline} 
+            <LanguagePicker />
+            <button
+              onClick={runPipeline}
               disabled={isProcessing}
-              className="btn btn--primary btn--sm" 
+              className="btn btn--primary btn--sm"
               style={{ padding: '6px 16px', fontSize: '0.8rem' }}
             >
-              {isProcessing ? 'Processing...' : 'Run AI Pipeline'}
+              {isProcessing ? t('dash.processing') : t('dash.runPipeline')}
             </button>
             <ExportMenu />
             <div className="status-indicator">
               <span className="status-dot"></span>
-              System Online
+              {t('dash.systemOnline')}
             </div>
             <NotificationBell />
           </div>

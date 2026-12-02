@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse, Response
 from sqlalchemy.orm import Session
 from app.models.database import get_db, UBIDProfile, BusinessRecord, Event, AuditLog
@@ -53,9 +53,12 @@ def _html_wrapper(title: str, body_html: str) -> str:
 # ─────────────────────────────────────────────────────────────
 
 @router.get("/api/export/entities/csv")
-async def export_entities_csv(db: Session = Depends(get_db)):
-    """Download all UBID profiles as a CSV file."""
-    profiles = db.query(UBIDProfile).order_by(UBIDProfile.canonical_name).all()
+async def export_entities_csv(
+    limit: int = Query(5000, ge=1, le=50000),
+    db: Session = Depends(get_db),
+):
+    """Download UBID profiles as a bounded CSV file (prevents OOM at 1.5M+ rows)."""
+    profiles = db.query(UBIDProfile).limit(limit).all()
 
     output = io.StringIO()
     writer = csv.writer(output)
@@ -98,9 +101,12 @@ async def export_entities_csv(db: Session = Depends(get_db)):
 # ─────────────────────────────────────────────────────────────
 
 @router.get("/api/export/entities/pdf")
-async def export_entities_pdf(db: Session = Depends(get_db)):
-    """Download all UBID profiles as a printable HTML report."""
-    profiles = db.query(UBIDProfile).order_by(UBIDProfile.canonical_name).all()
+async def export_entities_pdf(
+    limit: int = Query(1000, ge=1, le=10000),
+    db: Session = Depends(get_db),
+):
+    """Download UBID profiles as a bounded printable HTML report."""
+    profiles = db.query(UBIDProfile).limit(limit).all()
 
     rows_html = ""
     for p in profiles:

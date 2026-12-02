@@ -1,9 +1,14 @@
 import { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import Features from './components/Features';
-import HowItWorks from './components/HowItWorks';
-import Footer from './components/Footer';
+import NewNavbar from './components/landing/new/NewNavbar';
+import HeroSection from './components/landing/new/HeroSection';
+import ProblemSection from './components/landing/new/ProblemSection';
+import HowItWorksSection from './components/landing/new/HowItWorksSection';
+import CapabilitiesSection from './components/landing/new/CapabilitiesSection';
+import IntelligenceSection from './components/landing/new/IntelligenceSection';
+import HumanReviewSection from './components/landing/new/HumanReviewSection';
+import ResultsSection from './components/landing/new/ResultsSection';
+import FinalCTASection from './components/landing/new/FinalCTASection';
+import NewFooter from './components/landing/new/NewFooter';
 import Dashboard from './components/dashboard/Dashboard';
 import './App.css';
 
@@ -12,58 +17,12 @@ export default function App() {
 
   useEffect(() => {
     if (page !== 'landing') return;
-
-    // --- SCROLL REVEAL ---
-    const revealElements = document.querySelectorAll('h1, h2, h3, h4, p, code, .feature-card, .how-grid, .layer-item');
-    revealElements.forEach(el => el.classList.add('reveal-element'));
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -100px 0px' });
-
-    revealElements.forEach(el => observer.observe(el));
-
-    // Handle initial hash scroll
     if (window.location.hash) {
       setTimeout(() => {
-        const id = window.location.hash.substring(1);
-        const el = document.getElementById(id);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 500);
+        const el = document.getElementById(window.location.hash.substring(1));
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 300);
     }
-
-    // --- LERP PARALLAX ---
-    let currentScroll = window.scrollY;
-    let targetScroll = window.scrollY;
-    let rafId;
-
-    const updateScroll = () => {
-      currentScroll += (targetScroll - currentScroll) * 0.1;
-      rafId = requestAnimationFrame(updateScroll);
-    };
-
-    const onScroll = () => {
-      targetScroll = window.scrollY;
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    rafId = requestAnimationFrame(updateScroll);
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
-      document.querySelectorAll('.reveal-element').forEach(el => {
-        el.classList.remove('reveal-element', 'revealed');
-      });
-    };
   }, [page]);
 
   if (page === 'dashboard') {
@@ -71,14 +30,19 @@ export default function App() {
   }
 
   return (
-    <>
-      <Navbar onLaunch={() => setPage('dashboard')} />
+    <div className="landing-root">
+      <NewNavbar onLaunch={() => setPage('dashboard')} />
       <main>
-        <Hero onLaunch={() => setPage('dashboard')} />
-        <Features />
-        <HowItWorks />
+        <HeroSection onLaunch={() => setPage('dashboard')} />
+        <ProblemSection />
+        <HowItWorksSection />
+        <CapabilitiesSection />
+        <IntelligenceSection />
+        <HumanReviewSection />
+        <ResultsSection />
+        <FinalCTASection onLaunch={() => setPage('dashboard')} />
       </main>
-      <Footer onLaunch={() => setPage('dashboard')} />
-    </>
+      <NewFooter onLaunch={() => setPage('dashboard')} />
+    </div>
   );
 }

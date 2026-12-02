@@ -10,13 +10,25 @@ router = APIRouter()
 
 
 @router.get("/api/review/pending")
-async def get_pending_reviews(db: Session = Depends(get_db)):
-    pending_links = db.query(MatchLink).filter(MatchLink.decision == "PENDING_REVIEW").all()
+async def get_pending_reviews(
+    limit: int = 50,
+    offset: int = 0,
+    db: Session = Depends(get_db)
+):
+    query = db.query(MatchLink).filter(MatchLink.decision == "PENDING_REVIEW")
+    pending_links = query.order_by(MatchLink.similarity_score.desc()).offset(offset).limit(limit).all()
+
+    record_ids = set()
+    for link in pending_links:
+        record_ids.add(link.record_1_id)
+        record_ids.add(link.record_2_id)
+
+    records = {r.id: r for r in db.query(BusinessRecord).filter(BusinessRecord.id.in_(record_ids)).all()} if record_ids else {}
 
     result = []
     for link in pending_links:
-        record1 = db.query(BusinessRecord).get(link.record_1_id)
-        record2 = db.query(BusinessRecord).get(link.record_2_id)
+        record1 = records.get(link.record_1_id)
+        record2 = records.get(link.record_2_id)
 
         if not record1 or not record2:
             continue  # skip orphaned links
@@ -78,9 +90,9 @@ async def submit_review(decision: ReviewDecisionSchema, db: Session = Depends(ge
         link.decision = "AUTO_MERGE"
         db.commit()
 
-        # Re-run clustering → the two records will now be in same component
+        # Fast local incremental component merge (avoids loading 524k+ MatchLinks per UI click)
         clusterer = Clusterer(db)
-        clusterer.assign_ubids()
+        clusterer.assign_ubids_for_records({record1.id, record2.id})
         db.refresh(record1)
         db.refresh(record2)
 

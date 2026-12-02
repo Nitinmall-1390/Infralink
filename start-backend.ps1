@@ -1,4 +1,9 @@
 $ErrorActionPreference = "Stop"
 Set-Location -Path $PSScriptRoot\backend2\backend2\entitynet-backend
-$env:PYTHONPATH = "..\venv\Lib\site-packages"
-py -3.12 run.py
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    python run.py
+} elseif (Get-Command py -ErrorAction SilentlyContinue) {
+    py run.py
+} else {
+    Write-Error "Python not found in PATH."
+}

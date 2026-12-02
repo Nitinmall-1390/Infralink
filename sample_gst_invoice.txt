@@ -1,0 +1,47 @@
+TAX INVOICE
+
+TechSolutions Private Limited
+Regd. Office: 12th Floor, Cyber Towers, HITEC City
+Hyderabad, Telangana - 500081
+GSTIN: 36AAACT1234F1Z5
+PAN: AAACT1234F
+Phone: +91-9876543210
+Email: billing@techsolutions.in
+
+BILL TO:
+InnovateSoft India Pvt Ltd
+Plot No. 45, Software Technology Park
+Whitefield, Bangalore
+Karnataka - 560066
+GSTIN: 29AABCI5678K2Z6
+
+Invoice No: INV-2026-001234
+Invoice Date: 15-01-2026
+Due Date: 14-02-2026
+Place of Supply: Karnataka (29)
+
+--------------------------------------------------------------------
+| Sr | Description of Services          | HSN/SAC | Qty | Rate    | Amount   |
+|----|----------------------------------|---------|-----|---------|----------|
+| 1  | Cloud Infrastructure Consulting  | 998313  | 1   | 4,50,000| 4,50,000 |
+| 2  | DevOps Automation Setup          | 998313  | 1   | 2,75,000| 2,75,000 |
+| 3  | Kubernetes Migration Support     | 998313  | 1   | 1,50,000| 1,50,000 |
+|    |                                  |         |     |         |          |
+|    | Subtotal                         |         |     |         | 8,75,000 |
+|    | CGST @ 9%                        |         |     |         | 78,750   |
+|    | SGST @ 9%                        |         |     |         | 78,750   |
+|    |                                  |         |     |         |          |
+|    | GRAND TOTAL                      |         |     |         | 10,32,500|
+--------------------------------------------------------------------
+
+Amount in Words: Indian Rupees Ten Lakh Thirty Two Thousand Five Hundred Only
+
+Payment Terms: Net 30 days
+Bank Details:
+A/c Name: TechSolutions Private Limited
+Bank: HDFC Bank, HITEC City Branch
+A/c No: 50200012345678
+IFSC: HDFC0001234
+
+Authorized Signatory
+For TechSolutions Private Limited

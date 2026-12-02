@@ -8,265 +8,96 @@
      ██║██║ ╚████║██║     ██║  ██║██║  ██║███████╗██║██║  ██╗
      ╚═╝╚═╝  ╚═══╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝╚═╝  ╚═╝
 
-              AI-POWERED UNIFIED BUSINESS INTELLIGENCE
+      UNIFIED BUSINESS IDENTITY & ACTIVE INTELLIGENCE PLATFORM
 ```
 
-[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-infralink--delta.vercel.app-7cff67?style=for-the-badge&labelColor=0d1117&logo=vercel)](https://infralink-delta.vercel.app/)
-[![Stars](https://img.shields.io/github/stars/Nitinmall-1390/Infralink?style=for-the-badge&color=5227FF&labelColor=0d1117)](https://github.com/Nitinmall-1390/Infralink/stargazers)
-[![Forks](https://img.shields.io/github/forks/Nitinmall-1390/Infralink?style=for-the-badge&color=B497CF&labelColor=0d1117)](https://github.com/Nitinmall-1390/Infralink/network/members)
-
-<br>
-
-**One UBID. Zero Modifications. Infinite Intelligence.**
-<br>
-<sub>Resolving fragmented government records with Deep Learning, Knowledge Graphs & Survival Analysis</sub>
+**One Business. Four Records. One Identity.**  
+<sub>Cross-department entity resolution, permanent UBID assignment, and governance intelligence for government registries</sub>
 
 </div>
 
-<br>
+---
 
-<p align="center">
-  <a href="#problem">Problem</a> &nbsp;&bull;&nbsp;
-  <a href="#solution">Solution</a> &nbsp;&bull;&nbsp;
-  <a href="#showcase">Showcase</a> &nbsp;&bull;&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;&bull;&nbsp;
-  <a href="#stack">Stack</a> &nbsp;&bull;&nbsp;
-  <a href="#quickstart">Quickstart</a>
-</p>
+## Overview
 
-<br><br>
+Business records across GST portals, municipal trade licences, labour registrations, FSSAI, MCA filings, and industry databases often describe the same real-world enterprise with inconsistent spellings, abbreviations, transliterations, addresses, or missing contact fields. **Infralink** operates as an intelligence overlay on top of existing registries — without modifying source systems — to unify fragmented records into a single permanent **Unique Business Identifier (UBID)**.
 
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   THE PROBLEM                                              ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
+For full problem context and design specifications, see [`PROBLEM_STATEMENT.md`](./PROBLEM_STATEMENT.md), [`DESIGN.md`](./DESIGN.md), and the latest verification report in [`INFRALINK_FINAL_AUDIT_REPORT.md`](./INFRALINK_FINAL_AUDIT_REPORT.md).
 
-<blockquote>
-<i>"The same business exists in 6 different government databases with 6 different names, addresses, and IDs. Nobody knows which one is real."</i>
-</blockquote>
+---
 
-Government departments run on **silos**. Each system — Registration, Tax, Labor, Compliance — maintains its own copy of business data. The result?
+## Core Architecture
 
-<pre>
-    BEFORE INFRALINK                                              AFTER INFRALINK
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │                        FRONTEND (React 19 + Vite 8)                 │
+  │  Editorial Landing Page (src/components/landing/new/*)              │
+  │  6-Module Operator Dashboard (Entity Resolution, Knowledge Graph,   │
+  │  UBID Profile, Human Review, Analytics Query, Risk Intelligence)    │
+  └───────────────────────────────┬─────────────────────────────────────┘
+                                  │ REST / CORS (http://127.0.0.1:8000)
+  ┌───────────────────────────────▼─────────────────────────────────────┐
+  │                       FASTAPI API SERVICES                          │
+  │  • EntityNet UI API: backend2/backend2/entitynet-backend/app/main.py│
+  │  • National Core API: backend/main.py                               │
+  │  /api/upload · /api/resolve · /api/match · /api/cluster · /api/ubid │
+  │  /api/review · /api/lookup · /api/analytics · /api/anomalies        │
+  │  /api/events · /api/export · /api/graph · /api/documents            │
+  └───────────────────────────────┬─────────────────────────────────────┘
+                                  │ SQLAlchemy ORM (WAL SQLite / PostgreSQL)
+  ┌───────────────────────────────▼─────────────────────────────────────┐
+  │                  ENTITY RESOLUTION & GOVERNANCE ENGINE              │
+  │  1. Normalize   — Unicode cleanup, transliteration, suffix canon.,  │
+  │                   PIN ([1-8]\d{5}), 10-digit mobile, PAN, GSTIN     │
+  │  2. Block       — Exact keys (PAN/GST/Phone) + Soundex + prefix     │
+  │  3. Score       — Char n-gram TF-IDF (60%) + Token-Sort Fuzzy (40%) │
+  │                   + Address/PIN/numeric-identifier conflict guards  │
+  │  4. Tiered Gate — AUTO_MERGE (>= 0.85) | REVIEW (0.70-0.85) | NEW   │
+  │  5. Mint UBID   — IN- + 12 Crockford Base32 chars + Luhn mod-32 chk │
+  └─────────────────────────────────────────────────────────────────────┘
+```
 
-    ┌────────────────────────────────────────────────────┐         ┌─────────────────────────────────────────────────┐
-    │ "Apex Technologies Pvt Ltd"     → Tax Dept       │         │      UBID-KA-3F91A7C24B                         │
-    │ "Apex Tech Pvt Ltd"             → Registration   │         │      ───────────────────                          │
-    │ "Apex Technology Pvt Ltd"       → Labor Dept      │         │      Canonical Name: Apex Technologies Pvt Ltd  │
-    │ "Apex Techno Pvt. Ltd."          → Compliance     │         │      Location: Bangalore, Karnataka             │
-    │                                                    │         │      Status: ACTIVE (92% Confidence)          │
-    │  Are they the SAME business?                       │         │      Aliases: [4 linked records]                │
-    │  Is one FRAUDULENT?                                │         └─────────────────────────────────────────────────┘
-    │  How many ACTIVE businesses?                       │
-    └────────────────────────────────────────────────────┘         One Truth. One Identity. One Decision.
-</pre>
+---
 
-**The Cost:** Billions in duplicate subsidies. Missed fraud. Blind policy-making.
+## Implemented Modules & Key Capabilities
 
-<br><br>
+### Landing & Operator Dashboard (`src/`)
+- **Landing Experience (`src/components/landing/new/`):** `NewNavbar`, `HeroSection` with `DatabaseMergeViz`, `ProblemSection`, `HowItWorksSection`, `CapabilitiesSection`, `IntelligenceSection`, `HumanReviewSection`, `ResultsSection`, `FinalCTASection`, and `NewFooter`.
+- **Interactive Dashboard (`src/components/dashboard/`):**
+  - `EntityResolution` & `CSVUpload` — Multi-department CSV ingestion, live sample dataset download, and interactive merge/reject queue.
+  - `GraphVisualization` — Interactive `@xyflow/react` hierarchical entity -> department -> raw source record explorer.
+  - `UBIDProfile` — Searchable canonical profile viewer with anchor details, linked department records, events, audit log timeline, and deduplication trigger.
+  - `ReviewerPanel` — Side-by-side human governance for borderline matches and orphaned compliance events.
+  - `AnalyticsPanel` — Cross-department compliance filtering by lifecycle status, pincode, and missing event windows.
+  - `RiskIntelligence` & `ExportMenu` — Anomaly/risk scanner dashboard and CSV/printable HTML report exports.
+  - Multi-language selector (`src/i18n/translations.js` supporting 10 languages) and theme toggle.
 
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   THE SOLUTION                                             ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
+### Resolution, UBID & Ingestion Backends
+- **EntityNet UI Backend (`backend2/backend2/entitynet-backend/`):** Full dashboard API (`/api/upload`, `/api/match`, `/api/cluster`, `/api/review`, `/api/ubid`, `/api/lookup`, `/api/analytics/*`, `/api/anomalies/*`, `/api/events/*`, `/api/export/*`, `/api/lifecycle/*`, `/api/notifications/*`, `/api/graph/*`) with incremental upload matching (`O(upload)`), paginated queries, SQLite/PostgreSQL dual engine support, and optional Redis RQ background jobs.
+- **National Resolution Core (`backend/`):** Modular resolution engine (`ResolutionEngine`), document parsers (`parse_gst_invoice_text`, `parse_fssai_license_text`, `parse_mca_filing_text`), `NationalClusterer`, `UBIDAlias` merge redirection, and batch endpoint (`/api/resolve/batch`).
 
-InfraLink is an **intelligent overlay** — it sits ON TOP of existing systems. **Zero changes required.**
+---
 
-It creates a single authoritative identity (UBID) for every business using:
+## Verified Repository Metrics & Test Results
 
-<pre>
-    ┌──────────────────────┐     ┌──────────────────────┐     ┌──────────────────────┐
-    │   DEEP LEARNING      │     │   KNOWLEDGE GRAPH    │     │   SURVIVAL ANALYSIS  │
-    │   Siamese Networks   │────▶│   Neo4j Clustering   │────▶│   Lifecycle Predict  │
-    │   >90% Precision     │     │   Louvain Algorithm  │     │   Active/Dormant     │
-    └──────────────────────┘     └──────────────────────┘     └──────────────────────┘
-</pre>
+- **Automated Test Suite (`tests/`):** `42 / 42` pytest tests passing across normalization, blocking, parsers, entity resolution edge cases, Crockford Base32 Luhn mod-32 UBID integrity (10k-ID uniqueness + mutation/transposition detection), and isolated API workflows.
+- **Ingestion Benchmark (`slice.tsv`, 1,000 rows):** `10,224 rows/s` SQLite chunked ingestion.
+- **Linked Registry Snapshot (`entitynet.db`, 7.08 GB local dataset — excluded from Git):**
+  - `1,732,551` business records (`1,732,515` ingested + `36` sample records)
+  - `1,562,667` UBID profiles (`71,987` multi-record clusters, `1,490,680` singletons)
+  - `7,737,427` evaluated `MatchLink` pairs (`524,241` `AUTO_MERGE`, `5,276` `PENDING_REVIEW`, `7,207,910` `SKIPPED`)
 
-<br><br>
+> **Note:** Large raw TSV datasets (`train_source1.tsv`, `test_source1.tsv`) and SQLite databases (`*.db`, `*.db-wal`, `*.db-shm`) are excluded via `.gitignore`. A compact `1,000`-row sample is provided in `slice.tsv`, along with `sample_business_records.csv` and `sample_gst_invoice.txt`.
 
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   SHOWCASE                                                 ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
+---
 
-<pre>
-  LANDING PAGE                                                    DASHBOARD
-  ━━━━━━━━━━━━━                                                   ━━━━━━━━━
+## Quickstart
 
-  ┌──────────────────────────────────────────────┐              ┌──────────────────────────────────────────────┐
-  │                                              │              │  ┌─────────┐ ┌─────────┐ ┌─────────┐        │
-  │        ONE IDENTITY.                         │              │  │ ENTITY  │ │ KNOWL.  │ │  UBID   │        │
-  │        Infinite Intelligence.                │              │  │ RESOL.  │ │ GRAPH   │ │ PROFILE │        │
-  │                                              │              │  │ 91.4%   │ │ 2,341 N │ │ 892 Iss │        │
-  │   One authoritative UBID for every business. │              │  └─────────┘ └─────────┘ └─────────┘        │
-  │   Resolving fragmented records with AI.      │              │                                              │
-  │                                              │              │  ┌─────────┐ ┌─────────┐ ┌─────────┐        │
-  │   [ Launch Platform ]  [ How It Works ]      │              │  │REVIEWER │ │ANALYTICS│ │  RISK   │        │
-  │                                              │              │  │  Panel  │ │  Panel  │ │   INT.  │        │
-  └──────────────────────────────────────────────┘              │  │ 23 Pend │ │ 15 Qrys │ │ 7 Alert │        │
-                                                                │  └─────────┘ └─────────┘ └─────────┘        │
-                                                                └──────────────────────────────────────────────┘
-</pre>
+### Prerequisites
+- **Node.js** 18+ (tested with Node / Vite 8)
+- **Python** 3.11+
 
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                          SIX PILLARS OF INTELLIGENCE                                       ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<pre>
-┌─────────────────────────────────────────┐  ┌─────────────────────────────────────────┐
-│  PILLAR 01                              │  │  PILLAR 02                              │
-│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │
-│                                          │  │                                          │
-│  AI ENTITY RESOLUTION                    │  │  KNOWLEDGE GRAPH INTELLIGENCE           │
-│  ─────────────────────                   │  │  ───────────────────────────            │
-│                                          │  │                                          │
-│  + Siamese Neural Networks               │  │  + Neo4j Graph Database                 │
-│  + FastText Semantic Embeddings          │  │  + Louvain Community Detection          │
-│  + Phonetic Matching Engine              │  │  + Transitive Similarity Resolver       │
-│  + Address Normalization (libpostal)     │  │  + Real-time 2D/3D Visualization        │
-│  + >90% Duplicate Detection Precision    │  │  + Dynamic Cluster Updates              │
-│                                          │  │                                          │
-└─────────────────────────────────────────┘  └─────────────────────────────────────────┘
-
-┌─────────────────────────────────────────┐  ┌─────────────────────────────────────────┐
-│  PILLAR 03                              │  │  PILLAR 04                              │
-│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │
-│                                          │  │                                          │
-│  UBID ASSIGNMENT                         │  │  BUSINESS ACTIVITY INTELLIGENCE         │
-│  ────────────────                        │  │  ───────────────────────────────        │
-│                                          │  │                                          │
-│  + Permanent Unique Identifier           │  │  + Cox Proportional Hazards Model       │
-│  + PAN / GSTIN Anchored                  │  │  + Active / Dormant / Closed Predict    │
-│  + Cryptographic Hash Fallback           │  │  + Filing Frequency Analysis            │
-│  + Fully Auditable & Reversible          │  │  + Regulatory Signal Detection          │
-│  + Government-Grade Security             │  │  + 85%+ Forecasting Accuracy            │
-│                                          │  │                                          │
-└─────────────────────────────────────────┘  └─────────────────────────────────────────┘
-
-┌─────────────────────────────────────────┐  ┌─────────────────────────────────────────┐
-│  PILLAR 05                              │  │  PILLAR 06                              │
-│  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │  │  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  │
-│                                          │  │                                          │
-│  HUMAN-IN-THE-LOOP                       │  │  EXPLAINABLE AI                         │
-│  ────────────────                        │  │  ───────────────                        │
-│                                          │  │                                          │
-│  + Confidence Scored Decisions           │  │  + Probability Breakdowns per Merge     │
-│  + Side-by-Side Entity Comparison        │  │  + Feature Attribution & History Log    │
-│  + Confirm / Reject / Defer Actions      │  │  + Regulatory Compliance Ready            │
-│  + Continuous Model Retraining           │  │  + Bias Detection & Alerts              │
-│  + Full Decision Audit Trail             │  │  + Transparent Decision Paths             │
-│                                          │  │                                          │
-└─────────────────────────────────────────┘  └─────────────────────────────────────────┘
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                              SYSTEM ARCHITECTURE                                           ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<pre>
-    ┌────────────────────────────────────────────────────────────────────────────────────┐
-    │                         PRESENTATION LAYER                                          │
-    │  ┌──────────────┐  ┌──────────────┐  ┌─────────────────────────────────────────┐   │
-    │  │ Landing Page │  │  Dashboard   │  │ React 19 + Vite + Framer + XYFlow     │   │
-    │  │  (Marketing) │  │ (6 Modules)  │  │ Dark UI / Aurora BG / Scroll Reveal   │   │
-    │  └──────────────┘  └──────────────┘  └─────────────────────────────────────────┘   │
-    ├────────────────────────────────────────────────────────────────────────────────────┤
-    │                         API GATEWAY LAYER                                           │
-    │         FastAPI  •  SQLAlchemy ORM  •  Neo4j Python Driver  •  CORS Auth          │
-    ├────────────────────────────────────────────────────────────────────────────────────┤
-    │                         AI / ML ENGINE LAYER                                        │
-    │  ┌─────────────────┐  ┌─────────────────┐  ┌────────────────────────────────┐   │
-    │  │ Siamese Neural  │  │ Louvain Graph   │  │ Cox Survival Analysis           │   │
-    │  │ Network         │──│ Clustering      │──│ (Lifelines)                     │   │
-    │  │ (PyTorch)       │  │ (Neo4j GDS)     │  │ Status Prediction               │   │
-    │  └─────────────────┘  └─────────────────┘  └────────────────────────────────┘   │
-    ├────────────────────────────────────────────────────────────────────────────────────┤
-    │                         DATA PERSISTENCE LAYER                                      │
-    │        PostgreSQL (Structured Records)  +  Neo4j (Graph Relationships)            │
-    └────────────────────────────────────────────────────────────────────────────────────┘
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                         PIPELINE — 6 STEPS TO PERFECT IDENTITY                             ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<pre>
-    ┌──────────┐      ┌──────────┐      ┌──────────┐      ┌──────────┐      ┌──────────┐      ┌──────────┐
-    │  STEP 1  │─────▶│  STEP 2  │─────▶│  STEP 3  │─────▶│  STEP 4  │─────▶│  STEP 5  │─────▶│  STEP 6  │
-    │  INGEST  │      │ ENGINEER │      │  MATCH   │      │ CLUSTER  │      │  ASSIGN  │      │  REVIEW  │
-    └──────────┘      └──────────┘      └──────────┘      └──────────┘      └──────────┘      └──────────┘
-         │                 │                 │                 │                 │                 │
-         ▼                 ▼                 ▼                 ▼                 ▼                 ▼
-    CSV / REST / JSON  FastText Embed    Siamese Network   Louvain on Neo4j  Hash / PAN based   Human Validation
-    Zero Schema        libpostal Parse   >90% Precision    Canonical ID      Permanent UBID     Confidence Scored
-    Changes            Normalize Data    <30min / 100k     Entity Groups     Full Audit Trail   Feedback Loop
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   TECH STACK                                               ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
-  <img src="https://img.shields.io/badge/Vite_8-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E" />
-  <img src="https://img.shields.io/badge/Framer_Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white" />
-  <img src="https://img.shields.io/badge/React_Flow-1C1C1C?style=for-the-badge&logo=reactflow&logoColor=white" />
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
-  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" />
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Neo4j-008CC1?style=for-the-badge&logo=neo4j&logoColor=white" />
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" />
-  <img src="https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white" />
-  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" />
-  <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" />
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
-</p>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                              PERFORMANCE BENCHMARKS                                        ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Entity_Matching-90%25+-7cff67?style=for-the-badge&labelColor=0d1117" />
-  <img src="https://img.shields.io/badge/Processing_Speed-100K_<30min-B497CF?style=for-the-badge&labelColor=0d1117" />
-  <img src="https://img.shields.io/badge/Graph_Queries-<100ms-5227FF?style=for-the-badge&labelColor=0d1117" />
-  <img src="https://img.shields.io/badge/Survival_Prediction-85%25+-7c9fff?style=for-the-badge&labelColor=0d1117" />
-</p>
-
-<pre>
-    Entity Resolution Accuracy         ████████████████████░░░░░   91.4%
-    Duplicate Detection Recall         █████████████████████░░░░   93.2%
-    Graph Clustering Speed             █████████████████████████   < 100ms
-    100K Record Processing             ████████████████████░░░░░   28 minutes
-    UBID Assignment Throughput         █████████████████████████   5,000 / min
-    Fraud Detection Precision          ███████████████████░░░░░░   87.6%
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   QUICKSTART                                               ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
+### 1. Install Dependencies
 ```bash
 # Clone the repository
 git clone https://github.com/Nitinmall-1390/Infralink.git
@@ -278,123 +109,66 @@ npm install
 # Install backend dependencies
 cd backend2/backend2/entitynet-backend
 pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your database credentials
-
-# Launch both services
-npm run dev          # Frontend → http://localhost:5173
-python run.py        # Backend  → http://localhost:8000
+cd ../../..
 ```
 
-**Environment Variables**
-
-```env
-# Database
-DATABASE_URL=postgresql://user:pass@localhost:5432/infralink
-
-# Graph Database
-NEO4J_URI=bolt://localhost:7687
-NEO4J_USER=neo4j
-NEO4J_PASSWORD=your_password
-
-# AI Models
-SIAMESE_MODEL_PATH=./models/entity_resolver.pt
+### 2. Configure Environment (Optional)
+SQLite works out of the box with zero configuration. For PostgreSQL or Redis background workers:
+```bash
+cp backend2/backend2/entitynet-backend/.env.example backend2/backend2/entitynet-backend/.env
 ```
 
-<br><br>
+### 3. Run Both Frontend & Backend
+```powershell
+# Single command (Windows PowerShell / Batch):
+npm start
+# or
+.\start-all.bat
+```
+Or start services independently:
+```powershell
+# Terminal 1 — Backend API (http://localhost:8000, Swagger at /docs)
+.\start-backend.ps1
 
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                DASHBOARD MODULES                                           ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
+# Terminal 2 — Frontend UI (http://localhost:5173)
+npm run dev
+```
+*(Optional)* To run the newer National Core API instead:
+```bash
+uvicorn backend.main:app --host 0.0.0.0 --port 8001 --reload
+```
 
-<pre>
-    ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
-    │   ENTITY           │  │   KNOWLEDGE        │  │   UBID             │
-    │   RESOLUTION       │  │   GRAPH            │  │   PROFILE          │
-    │   ─────────────    │  │   ─────────────    │  │   ─────────────    │
-    │                    │  │                    │  │                    │
-    │  AI duplicate      │  │  Interactive 2D/3D │  │  Unified identity  │
-    │  detection with    │  │  entity relation   │  │  cards with full   │
-    │  confidence scores │  │  visualization     │  │  audit history     │
-    │                    │  │                    │  │                    │
-    │  Siamese + FastText│  │  Neo4j + Force Graph│  │  Cryptographic hash│
-    └────────────────────┘  └────────────────────┘  └────────────────────┘
+### 4. Run Tests & Checks
+```bash
+# Backend unit, UBID, entity-resolution, and API tests (42 tests)
+python -m pytest tests/ -v
 
-    ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
-    │   REVIEWER         │  │   ANALYTICS        │  │   RISK             │
-    │   PANEL            │  │   DASHBOARD        │  │   INTELLIGENCE     │
-    │   ─────────────    │  │   ─────────────    │  │   ─────────────    │
-    │                    │  │                    │  │                    │
-    │  Human governance  │  │  SQL + Graph query │  │  Fraud detection   │
-    │  validation with   │  │  interface for     │  │  and anomaly       │
-    │  explainable AI    │  │  custom insights   │  │  pattern alerts    │
-    │                    │  │                    │  │                    │
-    │  WebSocket real-time│  │  Cypher + SQL dual │  │  Survival + outlier│
-    └────────────────────┘  └────────────────────┘  └────────────────────┘
-</pre>
+# Frontend lint and production bundle
+npm run lint
+npm run build
+```
 
-<br><br>
+---
 
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                DESIGN PHILOSOPHY                                           ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
+## Project Structure
 
-<pre>
-    Dark-First UI          —  Reduced eye strain for extended analysis sessions
-    Aurora Backgrounds     —  WebGL shader-powered animated gradient mesh
-    Scroll Reveal        —  Intersection Observer progressive disclosure
-    Micro-interactions   —  Framer Motion fluid state transitions
-    Accessibility First  —  Full keyboard navigation + screen reader support
-    Custom Palette       —  #7cff67 | #B497CF | #5227FF | #060810
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                   ROADMAP                                                  ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<pre>
-    2025 Q2  [COMPLETED]   Core Platform — Entity Resolution + Graph + UBID
-    2025 Q3  [ACTIVE]      Multi-language Support (Hindi, Tamil, Telugu)
-    2025 Q4  [PLANNED]     Blockchain UBID Anchoring (Ethereum / Polygon)
-    2026 Q1  [PLANNED]     Real-time Streaming Pipeline (Apache Kafka)
-    2026 Q2  [PLANNED]     GNN-powered Fraud Detection Engine
-    2026 Q3  [PLANNED]     Mobile Companion App (React Native)
-    2026 Q4  [PLANNED]     API Marketplace for Third-party Integrations
-</pre>
-
-<br><br>
-
-<pre>
-╔═══════════════════════════════════════════════════════════════════════════════════════════╗
-║                                    TEAM                                                    ║
-╚═══════════════════════════════════════════════════════════════════════════════════════════╝</pre>
-
-<p align="center">
-  <b>InfraLink</b> was built by a team passionate about using AI to solve real governance challenges.
-</p>
-
-<p align="center">
-  <a href="https://infralink-delta.vercel.app/">Live Demo</a> &nbsp;&bull;&nbsp;
-  <a href="https://github.com/Nitinmall-1390/Infralink">Repository</a> &nbsp;&bull;&nbsp;
-  <a href="https://github.com/Nitinmall-1390/Infralink/issues">Report Bug</a> &nbsp;&bull;&nbsp;
-  <a href="https://github.com/Nitinmall-1390/Infralink/issues">Request Feature</a>
-</p>
-
-<br>
-
-<div align="center">
-
-<pre>
-    ⬡  ONE IDENTITY.  INFINITE INTELLIGENCE.  ⬡
-</pre>
-
-**[Launch the Platform](https://infralink-delta.vercel.app/)**
-
-</div>
+```
+Infralink/
+├── backend/                          # National UBID core engine, document parsers & FastAPI routes
+├── backend2/backend2/entitynet-backend/
+│   ├── app/                          # Active dashboard FastAPI backend, matcher, clusterer, lifecycle & graph
+│   ├── scripts/                      # Streaming ingest, TF-IDF training, matching, clustering & validate.py
+│   └── run.py                        # Uvicorn dev launcher (port 8000)
+├── data/                             # thresholds.json, blocking_rules.json & demo DB builder
+├── src/
+│   ├── components/landing/new/       # Public editorial landing page sections
+│   ├── components/dashboard/         # 6 interactive governance & analytics modules
+│   └── i18n/translations.js          # Multi-language localization dictionary
+├── tests/                            # Pytest suites (normalization, resolution, UBID, API)
+├── INFRALINK_FINAL_AUDIT_REPORT.md   # Evidence-based audit findings, fixes & benchmarks
+├── PROBLEM_STATEMENT.md              # Detailed problem definition & requirements
+├── DESIGN.md                         # UI design system tokens & standards
+├── ingest.py                         # Root ingestion CLI wrapper
+├── slice.tsv / sample_business_records.csv / sample_gst_invoice.txt
+└── start-all.ps1 / start-all.bat / start-backend.ps1
+```

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from app.models.database import get_db, MatchLink, UBIDProfile
 from datetime import datetime
 import uuid
@@ -30,8 +31,9 @@ def _ensure_seeded(db: Session):
             "created_at": datetime.utcnow().isoformat()
         })
 
-    # Warn about UNKNOWN-status profiles
-    unknown = db.query(UBIDProfile).filter(UBIDProfile.status == "UNKNOWN").count()
+    status_rows = db.query(UBIDProfile.status, func.count(UBIDProfile.ubid)).group_by(UBIDProfile.status).all()
+    status_map = {s: c for s, c in status_rows}
+    unknown = status_map.get("UNKNOWN", 0)
     if unknown > 0:
         _notifications.append({
             "id": str(uuid.uuid4()),
@@ -42,7 +44,7 @@ def _ensure_seeded(db: Session):
             "created_at": datetime.utcnow().isoformat()
         })
 
-    total = db.query(UBIDProfile).count()
+    total = sum(status_map.values())
     _notifications.append({
         "id": str(uuid.uuid4()),
         "type": "SYSTEM",

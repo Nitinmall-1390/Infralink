@@ -147,33 +147,61 @@ async def evaluate_anomalies(db: Session = Depends(get_db)):
 async def get_anomalies(
     min_risk_score: int = Query(0, description="Minimum risk score to include (0-100)"),
     anomaly_type: str = Query(None, description="Filter by anomaly type"),
-    limit: int = Query(50, description="Max results to return"),
+    limit: int = Query(50, ge=1, le=200, description="Max results to return"),
     db: Session = Depends(get_db)
 ):
     """
-    Fetch anomalies for RiskIntelligence panel.
+    Fetch anomalies for RiskIntelligence panel cleanly at million-row scale.
     Returns { stats: {total, high, medium, low}, data: [...] }
     """
-    # All profiles with any risk
-    all_profiles = db.query(UBIDProfile).all()
+    # 1. Start from entities that actually have ANOMALY_DETECTED audit logs or risk_score > 0
+    flagged_ubids = [
+        row[0] for row in db.query(AuditLog.entity_id).filter(
+            AuditLog.action.like("ANOMALY_DETECTED%")
+        ).distinct().limit(limit * 4).all()
+    ]
+    risky_profiles = db.query(UBIDProfile).filter(
+        UBIDProfile.risk_score > 0
+    ).order_by(UBIDProfile.risk_score.desc()).limit(limit * 2).all()
+
+    profile_map = {p.ubid: p for p in risky_profiles}
+    missing_ubids = [u for u in flagged_ubids if u not in profile_map]
+    if missing_ubids:
+        for p in db.query(UBIDProfile).filter(UBIDProfile.ubid.in_(missing_ubids)).all():
+            profile_map[p.ubid] = p
+
+    # Fallback bounded scan only when few explicit anomaly/risk profiles exist (e.g. demo or small DB)
+    if len(profile_map) < limit:
+        for p in db.query(UBIDProfile).limit(limit * 2).all():
+            if p.ubid not in profile_map:
+                profile_map[p.ubid] = p
+
+    candidate_ubids = list(profile_map.keys())
+    logs_by_ubid: Dict[str, list] = {u: [] for u in candidate_ubids}
+    if candidate_ubids:
+        for log in db.query(AuditLog).filter(
+            AuditLog.entity_id.in_(candidate_ubids),
+            AuditLog.action.like("ANOMALY_DETECTED%"),
+        ).order_by(AuditLog.created_at.desc()).all():
+            logs_by_ubid.setdefault(log.entity_id, []).append(log)
+
+    event_counts = {}
+    if candidate_ubids:
+        for u, cnt in db.query(Event.ubid, func.count(Event.id)).filter(
+            Event.ubid.in_(candidate_ubids)
+        ).group_by(Event.ubid).all():
+            event_counts[u] = cnt
 
     results = []
-    for profile in all_profiles:
-        # Get anomaly logs
-        anomaly_logs = db.query(AuditLog).filter(
-            AuditLog.entity_id == profile.ubid,
-            AuditLog.action.like("ANOMALY_DETECTED%")
-        ).order_by(AuditLog.created_at.desc()).all()
-
+    for ubid, profile in profile_map.items():
         detected_anomalies = []
-        for log in anomaly_logs:
+        for log in logs_by_ubid.get(ubid, []):
             if log.details:
                 entry = dict(log.details)
                 entry["detected_at"] = log.created_at.isoformat() if log.created_at else None
                 detected_anomalies.append(entry)
 
-        # Auto-generate anomaly description from risk score if no audit logs yet
-        if not detected_anomalies and profile.risk_score > 0:
+        if not detected_anomalies and (profile.risk_score or 0) > 0:
             detected_anomalies = [{
                 "type": "General Risk",
                 "severity": "HIGH" if profile.risk_score >= 70 else "MEDIUM" if profile.risk_score >= 40 else "LOW",
@@ -181,9 +209,7 @@ async def get_anomalies(
                 "detected_at": profile.updated_at.isoformat() if profile.updated_at else None
             }]
 
-        # Also check compliance: ghost entity (no events)
-        events_count = db.query(Event).filter(Event.ubid == profile.ubid).count()
-        if events_count == 0:
+        if event_counts.get(ubid, 0) == 0:
             days_old = (datetime.utcnow() - profile.created_at).days if profile.created_at else 0
             if days_old > 30:
                 detected_anomalies.append({
@@ -193,21 +219,14 @@ async def get_anomalies(
                     "detected_at": datetime.utcnow().isoformat()
                 })
 
-        # Filter by anomaly_type
         if anomaly_type:
             detected_anomalies = [a for a in detected_anomalies if anomaly_type.lower() in a.get("type", "").lower()]
 
         if not detected_anomalies:
             continue
 
-        # Determine severity bracket
         risk = float(profile.risk_score or 0)
-        if risk >= 70:
-            severity = "HIGH"
-        elif risk >= 40:
-            severity = "MEDIUM"
-        else:
-            severity = "LOW"
+        severity = "HIGH" if risk >= 70 else ("MEDIUM" if risk >= 40 else "LOW")
 
         results.append({
             "id": profile.ubid,
@@ -222,40 +241,13 @@ async def get_anomalies(
             "total_records": len(profile.record_ids) if profile.record_ids else 0
         })
 
-    # Apply min_risk_score filter
     results = [r for r in results if r["risk_score"] >= min_risk_score]
-    # Sort by risk score descending
     results.sort(key=lambda x: x["risk_score"], reverse=True)
     results = results[:limit]
 
-    # Compute stats
     high = sum(1 for r in results if r["risk_score"] >= 70)
     medium = sum(1 for r in results if 40 <= r["risk_score"] < 70)
     low = sum(1 for r in results if r["risk_score"] < 40)
-
-    # If DB has no anomaly logs yet, auto-populate with profiles that have risk > 0
-    if not results:
-        risky = db.query(UBIDProfile).filter(UBIDProfile.risk_score > 0).order_by(
-            UBIDProfile.risk_score.desc()
-        ).limit(limit).all()
-
-        for profile in risky:
-            risk = float(profile.risk_score)
-            results.append({
-                "id": profile.ubid,
-                "ubid": profile.ubid,
-                "canonical_name": profile.canonical_name,
-                "risk_score": int(risk),
-                "status": profile.status,
-                "anomaly_type": "Pending Evaluation",
-                "reason": "Run the Risk Scanner to get detailed anomaly breakdown",
-                "severity": "HIGH" if risk >= 70 else "MEDIUM" if risk >= 40 else "LOW",
-                "anomalies": [],
-                "total_records": len(profile.record_ids) if profile.record_ids else 0
-            })
-        high = sum(1 for r in results if r["risk_score"] >= 70)
-        medium = sum(1 for r in results if 40 <= r["risk_score"] < 70)
-        low = sum(1 for r in results if r["risk_score"] < 40)
 
     return {
         "stats": {
@@ -265,6 +257,42 @@ async def get_anomalies(
             "low": low
         },
         "data": results
+    }
+
+
+@router.get("/api/anomalies/summary")
+async def get_anomalies_summary(db: Session = Depends(get_db)):
+    """Get summary statistics of all anomalies."""
+    total_businesses = db.query(func.count(UBIDProfile.ubid)).scalar() or 0
+
+    low_risk = db.query(func.count(UBIDProfile.ubid)).filter(UBIDProfile.risk_score < 30).scalar() or 0
+    medium_risk = db.query(func.count(UBIDProfile.ubid)).filter(UBIDProfile.risk_score.between(30, 69)).scalar() or 0
+    high_risk = db.query(func.count(UBIDProfile.ubid)).filter(UBIDProfile.risk_score >= 70).scalar() or 0
+
+    avg_risk = db.query(func.avg(UBIDProfile.risk_score)).scalar() or 0
+
+    anomaly_types = db.query(
+        AuditLog.action,
+        func.count(AuditLog.id).label('count')
+    ).filter(
+        AuditLog.action.like("ANOMALY_DETECTED%")
+    ).group_by(AuditLog.action).all()
+
+    anomaly_distribution = {}
+    for action, count in anomaly_types:
+        type_name = action.replace("ANOMALY_DETECTED_", "").replace("_", " ").title()
+        anomaly_distribution[type_name] = count
+
+    return {
+        "total_businesses": total_businesses,
+        "risk_distribution": {
+            "low_risk_0_30": low_risk,
+            "medium_risk_30_69": medium_risk,
+            "high_risk_70_100": high_risk
+        },
+        "average_risk_score": round(avg_risk, 2),
+        "anomaly_type_distribution": anomaly_distribution,
+        "timestamp": datetime.utcnow().isoformat()
     }
 
 
@@ -314,43 +342,4 @@ async def get_business_anomalies(ubid: str, db: Session = Depends(get_db)):
             "gst": r.gst,
             "source_department": r.source_department
         } for r in records]
-    }
-
-@router.get("/api/anomalies/summary")
-async def get_anomalies_summary(db: Session = Depends(get_db)):
-    """Get summary statistics of all anomalies."""
-    total_businesses = db.query(UBIDProfile).count()
-    
-    # Risk score distribution
-    low_risk = db.query(UBIDProfile).filter(UBIDProfile.risk_score < 30).count()
-    medium_risk = db.query(UBIDProfile).filter(UBIDProfile.risk_score.between(30, 69)).count()
-    high_risk = db.query(UBIDProfile).filter(UBIDProfile.risk_score >= 70).count()
-    
-    # Average risk score
-    avg_risk = db.query(func.avg(UBIDProfile.risk_score)).scalar() or 0
-    
-    # Anomaly type distribution from audit logs
-    anomaly_types = db.query(
-        AuditLog.action,
-        func.count(AuditLog.id).label('count')
-    ).filter(
-        AuditLog.action.like("ANOMALY_DETECTED%")
-    ).group_by(AuditLog.action).all()
-    
-    anomaly_distribution = {}
-    for action, count in anomaly_types:
-        # Clean up action name
-        type_name = action.replace("ANOMALY_DETECTED_", "").replace("_", " ").title()
-        anomaly_distribution[type_name] = count
-    
-    return {
-        "total_businesses": total_businesses,
-        "risk_distribution": {
-            "low_risk_0_30": low_risk,
-            "medium_risk_30_69": medium_risk,
-            "high_risk_70_100": high_risk
-        },
-        "average_risk_score": round(avg_risk, 2),
-        "anomaly_type_distribution": anomaly_distribution,
-        "timestamp": datetime.utcnow().isoformat()
     }

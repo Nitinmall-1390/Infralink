@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { AlertTriangle, ShieldAlert, Shield, ShieldCheck, Activity } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { AlertTriangle, ShieldAlert, Shield, ShieldCheck } from 'lucide-react';
 
-const API_BASE = 'https://infralink-myw6.onrender.com/api';
+const API_BASE = 'http://127.0.0.1:8000/api';
 
 export default function RiskIntelligence() {
   const [data, setData] = useState(null);
@@ -38,9 +38,9 @@ export default function RiskIntelligence() {
   };
 
   const renderRiskScore = (score) => {
-    let color = '#22c55e'; // green
-    if (score >= 80) color = '#ef4444'; // red
-    else if (score >= 50) color = '#f59e0b'; // amber
+    let color = 'var(--border-interactive)'; // low risk
+    if (score >= 80) color = 'var(--color-danger-text)'; // high risk
+    else if (score >= 50) color = 'var(--color-accent-text)'; // medium risk
 
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -50,7 +50,7 @@ export default function RiskIntelligence() {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           position: 'relative'
         }}>
-          <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 'bold' }}>
+          <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--surface)', color: 'var(--text-h)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 'bold', fontFamily: 'JetBrains Mono, monospace' }}>
             {score}
           </div>
         </div>
@@ -79,64 +79,64 @@ export default function RiskIntelligence() {
 
       {/* Stat Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-        <div className="panel" style={{ borderLeft: '4px solid #ef4444' }}>
+        <div className="dash-card" style={{ borderLeft: '4px solid var(--accent-2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-            <div style={{ padding: '8px', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', color: '#ef4444' }}>
+            <div style={{ padding: '8px', background: 'var(--danger-tint)', borderRadius: '8px', color: 'var(--color-danger-surface)' }}>
               <ShieldAlert size={20} />
             </div>
-            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-subtle)' }}>High Risk</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 500 }}>High Risk</h3>
           </div>
-          <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0 }}>{stats.high}</p>
+          <p style={{ fontSize: '2rem', fontWeight: '600', margin: 0, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-h)' }}>{stats.high}</p>
         </div>
         
-        <div className="panel" style={{ borderLeft: '4px solid #f59e0b' }}>
+        <div className="dash-card" style={{ borderLeft: '4px solid var(--accent)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-            <div style={{ padding: '8px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '8px', color: '#f59e0b' }}>
+            <div style={{ padding: '8px', background: 'var(--accent-tint)', borderRadius: '8px', color: 'var(--color-accent-surface)' }}>
               <AlertTriangle size={20} />
             </div>
-            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-subtle)' }}>Medium Risk</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 500 }}>Medium Risk</h3>
           </div>
-          <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0 }}>{stats.medium}</p>
+          <p style={{ fontSize: '2rem', fontWeight: '600', margin: 0, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-h)' }}>{stats.medium}</p>
         </div>
         
-        <div className="panel" style={{ borderLeft: '4px solid #eab308' }}>
+        <div className="dash-card" style={{ borderLeft: '4px solid var(--border-interactive)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-            <div style={{ padding: '8px', background: 'rgba(234, 179, 8, 0.1)', borderRadius: '8px', color: '#eab308' }}>
+            <div style={{ padding: '8px', background: 'var(--surface2)', borderRadius: '8px', color: 'var(--text-subtle)' }}>
               <Shield size={20} />
             </div>
-            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-subtle)' }}>Low Risk</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 500 }}>Low Risk</h3>
           </div>
-          <p style={{ fontSize: '2rem', fontWeight: 'bold', margin: 0 }}>{stats.low}</p>
+          <p style={{ fontSize: '2rem', fontWeight: '600', margin: 0, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-h)' }}>{stats.low}</p>
         </div>
       </div>
 
       {/* Table */}
-      <div className="panel">
-        <h3 style={{ marginBottom: '16px', fontSize: '1.1rem' }}>Detected Anomalies</h3>
+      <div className="dash-card">
+        <h3 style={{ marginBottom: '16px', fontSize: '1.1rem', color: 'var(--text-h)', fontWeight: 600 }}>Detected Anomalies</h3>
         {anomalies.length === 0 ? (
-          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-subtle)' }}>
-            <ShieldCheck size={48} style={{ margin: '0 auto 16px', opacity: 0.5, color: '#22c55e' }} />
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <ShieldCheck size={48} style={{ margin: '0 auto 16px', opacity: 0.65, color: 'var(--color-accent-text)' }} />
             <p>No anomalies detected in the system.</p>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-                  <th style={{ padding: '12px 16px', color: 'var(--text-subtle)' }}>UBID</th>
-                  <th style={{ padding: '12px 16px', color: 'var(--text-subtle)' }}>Risk Score</th>
-                  <th style={{ padding: '12px 16px', color: 'var(--text-subtle)' }}>Anomaly Type</th>
-                  <th style={{ padding: '12px 16px', color: 'var(--text-subtle)' }}>Reason</th>
-                  <th style={{ padding: '12px 16px', color: 'var(--text-subtle)' }}>Status</th>
+                <tr style={{ textAlign: 'left' }}>
+                  <th style={{ padding: '12px 16px' }}>UBID</th>
+                  <th style={{ padding: '12px 16px' }}>Risk Score</th>
+                  <th style={{ padding: '12px 16px' }}>Anomaly Type</th>
+                  <th style={{ padding: '12px 16px' }}>Reason</th>
+                  <th style={{ padding: '12px 16px' }}>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {anomalies.map(anomaly => (
-                  <tr key={anomaly.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                    <td style={{ padding: '12px 16px', fontFamily: 'monospace' }}>{anomaly.ubid || 'N/A'}</td>
+                  <tr key={anomaly.id}>
+                    <td style={{ padding: '12px 16px', fontFamily: 'JetBrains Mono, monospace' }}>{anomaly.ubid || 'N/A'}</td>
                     <td style={{ padding: '12px 16px' }}>{renderRiskScore(anomaly.risk_score)}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: '500' }}>{anomaly.anomaly_type}</td>
-                    <td style={{ padding: '12px 16px', fontSize: '0.9rem', color: 'var(--text-subtle)', maxWidth: '300px' }}>{anomaly.reason}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: '500', color: 'var(--text-h)' }}>{anomaly.anomaly_type}</td>
+                    <td style={{ padding: '12px 16px', fontSize: '0.9rem', color: 'var(--text-muted)', maxWidth: '300px' }}>{anomaly.reason}</td>
                     <td style={{ padding: '12px 16px' }}>
                       <span className="dash-badge warning">{anomaly.status}</span>
                     </td>

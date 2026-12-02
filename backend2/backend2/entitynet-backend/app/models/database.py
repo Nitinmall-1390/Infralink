@@ -1,95 +1,78 @@
 import os
-from sqlalchemy import create_engine, Column, String, Float, DateTime, Integer, JSON, Text
-from sqlalchemy.ext.declarative import declarative_base
+from pathlib import Path
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from datetime import datetime
-import uuid
+from app.models.entities import (
+    Base,
+    BusinessRecord,
+    UBIDProfile,
+    EntityProfile,
+    MatchLink,
+    Event,
+    AuditLog,
+    Notification,
+)
 
-# Read from environment, fallback to SQLite for local development
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./entitynet.db")
+# Import the new database abstraction
+from app.utils.database import (
+    resolve_database_url,
+    create_db_engine,
+    create_session_factory,
+    get_read_engine,
+    get_read_session_factory,
+)
 
-# Only use check_same_thread for SQLite, PostgreSQL doesn't need it and will throw an error
-if DATABASE_URL.startswith("sqlite"):
-    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-else:
-    # Render PostgreSQL URLs sometimes start with postgres:// instead of postgresql://
-    if DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-    engine = create_engine(DATABASE_URL)
+# Canonical DB path: always lives next to this file, regardless of CWD
+_HERE = Path(__file__).resolve().parent.parent.parent  # entitynet-backend/
+_DEFAULT_SQLITE = f"sqlite:///{_HERE / 'entitynet.db'}"
 
-SessionLocal = sessionmaker(bind=engine)
-Base = declarative_base()
+# Read from environment, fallback to canonical SQLite for local development
+DATABASE_URL = resolve_database_url()
+
+# Create engine with appropriate configuration
+engine = create_db_engine(DATABASE_URL)
+
+# Session factory
+SessionLocal = create_session_factory(engine)
+
 
 def get_db():
+    """FastAPI dependency for database session (write)."""
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
 
-# ============ MODELS DEFINITIONS ============
 
-class BusinessRecord(Base):
-    __tablename__ = "business_records"
-    
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    name = Column(String, nullable=False)
-    address = Column(Text)
-    phone = Column(String)
-    pan = Column(String)
-    gst = Column(String)
-    source_department = Column(String)
-    raw_data = Column(JSON)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    ubid = Column(String, index=True)
+def get_read_db():
+    """FastAPI dependency for database session (read-only, uses replica if available)."""
+    from app.utils.database import get_read_session_factory
+    ReadSessionLocal = get_read_session_factory()
+    db = ReadSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
-class MatchLink(Base):
-    __tablename__ = "match_links"
-    
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    record_1_id = Column(String, index=True)
-    record_2_id = Column(String, index=True)
-    similarity_score = Column(Float)
-    decision = Column(String)  # AUTO_MERGE, PENDING_REVIEW, REJECTED
-    decision_reason = Column(Text)
-    matched_fields = Column(JSON)
-    created_at = Column(DateTime, default=datetime.utcnow)
 
-class UBIDProfile(Base):
-    __tablename__ = "ubid_profiles"
-    
-    ubid = Column(String, primary_key=True)
-    canonical_name = Column(String)
-    anchor_type = Column(String)  # PAN, GST, etc.
-    anchor_value = Column(String)
-    status = Column(String)  # ACTIVE, DORMANT, CLOSED
-    risk_score = Column(Float, default=0)
-    source_departments = Column(JSON)
-    record_ids = Column(JSON)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow)
-
-class Event(Base):
-    __tablename__ = "events"
-    
-    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    ubid = Column(String, index=True)
-    business_name = Column(String)
-    department = Column(String)
-    event_type = Column(String)
-    event_date = Column(DateTime)
-    description = Column(Text)
-    raw_data = Column(JSON)
-
-class AuditLog(Base):
-    __tablename__ = "audit_logs"
-    
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    entity_id = Column(String, index=True)
-    action = Column(String)
-    details = Column(JSON)
-    actor = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-# Create all tables
+# Ensure all tables are created
 Base.metadata.create_all(bind=engine)
+
+
+# Export for backward compatibility
+__all__ = [
+    "engine",
+    "SessionLocal",
+    "get_db",
+    "get_read_db",
+    "Base",
+    "BusinessRecord",
+    "UBIDProfile",
+    "EntityProfile",
+    "MatchLink",
+    "Event",
+    "AuditLog",
+    "Notification",
+    "DATABASE_URL",
+]

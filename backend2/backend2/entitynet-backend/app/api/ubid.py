@@ -7,9 +7,16 @@ from typing import Optional
 router = APIRouter()
 
 @router.get("/api/ubid")
-async def get_all_ubids(db: Session = Depends(get_db)):
-    """Fetches all clustered business profiles."""
-    profiles = db.query(UBIDProfile).all()
+async def get_all_ubids(
+    limit: int = Query(100, ge=1, le=500, description="Max profiles to return"),
+    offset: int = Query(0, ge=0, description="Pagination offset"),
+    db: Session = Depends(get_db),
+):
+    """Fetches a paginated slice of clustered business profiles safely at million-row scale."""
+    batch = db.query(UBIDProfile).offset(offset).limit(limit * 4).all()
+    # Surface multi-record clusters first for richer UI/graph inspection when present
+    batch.sort(key=lambda p: len(p.record_ids) if p.record_ids else 0, reverse=True)
+    profiles = batch[:limit]
     
     return [{
         "ubid": p.ubid,

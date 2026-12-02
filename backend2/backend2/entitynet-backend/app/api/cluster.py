@@ -1,14 +1,23 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.models.database import get_db, MatchLink, UBIDProfile, BusinessRecord
 from app.services.clusterer import Clusterer
 from app.services.matcher import EntityMatcher
+from app.services.job_queue import (
+    enqueue_job,
+    get_job_status,
+    run_clustering_job,
+    run_matching_job,
+    QUEUE_CLUSTERING,
+    QUEUE_MATCHING,
+)
 
 router = APIRouter()
 
 
 @router.post("/api/cluster")
 async def run_clustering(db: Session = Depends(get_db)):
+    """Run clustering synchronously (for small datasets only)."""
     clusterer = Clusterer(db)
     profiles = clusterer.assign_ubids()
 
@@ -21,6 +30,23 @@ async def run_clustering(db: Session = Depends(get_db)):
     return {
         "message": f"Clustering complete. {len(profiles)} UBID profiles resolved.",
         "data": profile_data
+    }
+
+
+@router.post("/api/cluster/async")
+async def run_clustering_async():
+    """Enqueue UBID clustering as background job."""
+    job = enqueue_job(
+        run_clustering_job,
+        queue=QUEUE_CLUSTERING,
+        timeout=14400,  # 4 hours
+        meta={"type": "clustering"},
+    )
+    return {
+        "job_id": job.id,
+        "status": job.get_status(),
+        "queue": QUEUE_CLUSTERING,
+        "message": f"Clustering job enqueued. Poll /api/jobs/{job.id} for status.",
     }
 
 
@@ -64,4 +90,37 @@ async def re_run_full_pipeline(db: Session = Depends(get_db)):
         "message": f"Re-clustering complete. {len(profiles)} deduplicated UBID profiles created.",
         "matching": match_results,
         "profiles": profile_data
+    }
+
+
+@router.post("/api/cluster/re-run/async")
+async def re_run_full_pipeline_async():
+    """
+    Enqueue full re-clustering pipeline as background job.
+    This runs matching then clustering sequentially.
+    """
+    from app.services.job_queue import get_queue
+    from rq import Queue
+    
+    q = get_queue(QUEUE_MATCHING)
+    
+    # Enqueue matching first, then clustering as dependent job
+    match_job = q.enqueue(
+        run_matching_job,
+        job_timeout=7200,
+        meta={"type": "matching", "pipeline": "full_recluster"},
+    )
+    
+    # Enqueue clustering with dependency on matching job
+    cluster_job = q.enqueue(
+        run_clustering_job,
+        job_timeout=14400,
+        meta={"type": "clustering", "pipeline": "full_recluster"},
+        depends_on=match_job,
+    )
+    
+    return {
+        "matching_job_id": match_job.id,
+        "clustering_job_id": cluster_job.id,
+        "message": "Full re-clustering pipeline enqueued. Matching runs first, then clustering.",
     }

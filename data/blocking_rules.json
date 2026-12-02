@@ -1,0 +1,26 @@
+{
+  "version": "1.0.0",
+  "national_scale": true,
+  "description": "Multi-Attribute National Blocking Strategy",
+  "blocking_passes": [
+    {
+      "pass": 1,
+      "name": "EXACT_IDENTIFIERS",
+      "keys": ["gstin", "pan", "phone"],
+      "rule": "Exact lookup on normalized 15-char GSTIN, 10-char PAN, or 10-digit mobile"
+    },
+    {
+      "pass": 2,
+      "name": "PHONETIC_NAME_AND_PINCODE",
+      "keys": ["phonetic_pincode_key"],
+      "rule": "Soundex of primary business name token combined with 6-digit Indian Postal PIN Code"
+    },
+    {
+      "pass": 3,
+      "name": "NAME_PREFIX_AND_SOUNDEX",
+      "keys": ["name_key", "phonetic_key"],
+      "rule": "First 3 normalized alphanumeric name tokens + Soundex bucket",
+      "max_bucket_size": 200
+    }
+  ]
+}

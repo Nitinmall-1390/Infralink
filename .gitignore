@@ -27,5 +27,14 @@ dist-ssr
 __pycache__/
 *.pyc
 *.db
+*.db-wal
+*.db-shm
+.pytest_cache/
 venv/
 .env
+
+# Large datasets (> GitHub 100MB limit)
+train_source1.tsv
+test_source1.tsv
+~
+*.bak

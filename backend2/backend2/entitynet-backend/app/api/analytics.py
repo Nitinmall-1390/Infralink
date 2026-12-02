@@ -12,33 +12,37 @@ router = APIRouter()
 async def run_analytics(query: AnalyticsQuerySchema, db: Session = Depends(get_db)):
     """
     Cross-department data querying with multiple filters.
-    Returns businesses matching criteria — used by AnalyticsPanel.
+    Returns up to 50 businesses matching criteria — optimized with SQL pre-filtering
+    and early exit so million-row registries respond cleanly without full RAM loads.
     """
     profile_query = db.query(UBIDProfile)
 
-    # Filter by status
     if query.status:
         profile_query = profile_query.filter(UBIDProfile.status == query.status)
 
-    profiles = profile_query.all()
-
-    # Filter by pincode (check associated records)
+    # Filter by pincode via SQL pre-filter first so we don't scan 1.56M profiles in Python
     if query.pincode and query.pincode.strip():
-        filtered = []
-        for profile in profiles:
-            records = db.query(BusinessRecord).filter(BusinessRecord.ubid == profile.ubid).all()
-            if any(query.pincode in (r.address or '') for r in records):
-                filtered.append(profile)
-        profiles = filtered
+        pin = query.pincode.strip()
+        matching_ubids = [
+            row[0]
+            for row in db.query(BusinessRecord.ubid)
+            .filter(BusinessRecord.ubid.isnot(None), BusinessRecord.address.ilike(f"%{pin}%"))
+            .distinct()
+            .limit(500)
+            .all()
+        ]
+        if not matching_ubids:
+            return {"message": "Query successful", "count": 0, "data": []}
+        profile_query = profile_query.filter(UBIDProfile.ubid.in_(matching_ubids))
 
-    # Filter by missing event type (partial, case-insensitive)
+    candidate_profiles = profile_query.limit(200).all()
+
+    # Filter by missing event type (partial, case-insensitive) with early exit at 50
     if query.missing_event_type and query.missing_event_months:
         cutoff_date = datetime.utcnow() - timedelta(days=query.missing_event_months * 30)
         filtered = []
-        event_type_lower = query.missing_event_type.lower()
 
-        for profile in profiles:
-            # Partial match: "Inspection" matches "Safety Inspection", "Fire Inspection" etc.
+        for profile in candidate_profiles:
             event_exists = db.query(Event).filter(
                 Event.ubid == profile.ubid,
                 Event.event_type.ilike(f"%{query.missing_event_type}%"),
@@ -46,7 +50,6 @@ async def run_analytics(query: AnalyticsQuerySchema, db: Session = Depends(get_d
             ).first()
 
             if not event_exists:
-                # Also check orphaned events (not yet attached) for this business name
                 records = db.query(BusinessRecord).filter(BusinessRecord.ubid == profile.ubid).all()
                 business_names = [r.name for r in records if r.name]
                 orphan_with_match = None
@@ -58,11 +61,14 @@ async def run_analytics(query: AnalyticsQuerySchema, db: Session = Depends(get_d
                         Event.event_date >= cutoff_date
                     ).first()
 
-                # Include in results only if no matching event (attached or orphaned)
                 if not orphan_with_match:
                     filtered.append(profile)
+                    if len(filtered) >= 50:
+                        break
 
         profiles = filtered
+    else:
+        profiles = candidate_profiles[:50]
 
     # Build response
     response_data = []
@@ -71,11 +77,9 @@ async def run_analytics(query: AnalyticsQuerySchema, db: Session = Depends(get_d
         record_count = len(records)
         event_count = db.query(Event).filter(Event.ubid == profile.ubid).count()
 
-        # Derive canonical_address from most common address
         addresses = [r.address for r in records if r.address and r.address.strip()]
         canonical_address = max(set(addresses), key=addresses.count) if addresses else "Address not available"
 
-        # Count missing events for this business
         cutoff = datetime.utcnow() - timedelta(days=(query.missing_event_months or 18) * 30)
         missing_event_count = 0
         if query.missing_event_type:
@@ -109,26 +113,21 @@ async def run_analytics(query: AnalyticsQuerySchema, db: Session = Depends(get_d
 
 @router.get("/api/analytics/summary")
 async def get_analytics_summary(db: Session = Depends(get_db)):
-    """Get summary statistics for all businesses."""
-    total_businesses = db.query(UBIDProfile).count()
-    active_count = db.query(UBIDProfile).filter(UBIDProfile.status == "ACTIVE").count()
-    dormant_count = db.query(UBIDProfile).filter(UBIDProfile.status == "DORMANT").count()
-    closed_count = db.query(UBIDProfile).filter(UBIDProfile.status == "CLOSED").count()
-    
-    # High risk businesses (score > 70)
-    high_risk_count = db.query(UBIDProfile).filter(UBIDProfile.risk_score > 70).count()
-    
-    # Department distribution
-    all_profiles = db.query(UBIDProfile).all()
-    department_counts = {}
-    for profile in all_profiles:
-        if profile.source_departments:
-            for dept in profile.source_departments:
-                department_counts[dept] = department_counts.get(dept, 0) + 1
-    
-    # Total records
-    total_records = db.query(BusinessRecord).count()
-    total_events = db.query(Event).count()
+    """Get summary statistics for all businesses via SQL aggregates."""
+    status_rows = db.query(UBIDProfile.status, func.count(UBIDProfile.ubid)).group_by(UBIDProfile.status).all()
+    status_map = {s: c for s, c in status_rows}
+    total_businesses = sum(status_map.values())
+    active_count = status_map.get("ACTIVE", 0)
+    dormant_count = status_map.get("DORMANT", 0)
+    closed_count = status_map.get("CLOSED", 0)
+
+    high_risk_count = db.query(func.count(UBIDProfile.ubid)).filter(UBIDProfile.risk_score > 70).scalar() or 0
+
+    dept_rows = db.query(BusinessRecord.source_department, func.count(BusinessRecord.id)).group_by(BusinessRecord.source_department).all()
+    department_counts = {d: c for d, c in dept_rows if d}
+
+    total_records = sum(c for _, c in dept_rows)
+    total_events = db.query(func.count(Event.id)).scalar() or 0
     
     return {
         "summary": {

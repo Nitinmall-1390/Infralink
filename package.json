@@ -7,15 +7,15 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "test": "npm run lint",
+    "preview": "vite preview",
+    "server": "powershell -ExecutionPolicy Bypass -File ./start-backend.ps1",
+    "start": "powershell -ExecutionPolicy Bypass -File ./start-all.ps1"
   },
   "dependencies": {
     "@xyflow/react": "^12.10.2",
-    "form-data": "^4.0.5",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.12.0",
-    "node-fetch": "^2.7.0",
-    "ogl": "^1.0.11",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-force-graph-2d": "^1.29.1"

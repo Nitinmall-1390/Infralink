@@ -1,5 +1,5 @@
-const fetch = require('node-fetch');
-const FormData = require('form-data');
+const fetch = globalThis.fetch || require('node-fetch');
+const FormData = globalThis.FormData || require('form-data');
 const BASE = 'http://localhost:3000';
 
 async function test() {
