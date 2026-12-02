@@ -1,0 +1,1 @@
+Infralink resolves messy GST, municipal, labour, and industry business records into a single permanent UBID — complete with multi-signal TF-IDF/fuzzy matching, an interactive knowledge graph, human-in-the-loop review, and anomaly scanning across 1.73M+ records.

@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1280, initial-scale=1.0" />
+<title>Infralink — Launch Film Composition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ivory: #F7F5EF;
+    --cream: #F0EDE4;
+    --forest: #172824;
+    --forest-dark: #13221F;
+    --green: #3F6658;
+    --teal: #2A7B6F;
+    --sage: #6B9080;
+    --orange: #FC4C02;
+    --orange-dark: #D43F00;
+    --muted: #52625D;
+    --border: rgba(23, 40, 36, 0.12);
+    --font-display: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+    --font-body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+  }
+
+  html, body {
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--ivory);
+    font-family: var(--font-body);
+    color: var(--forest);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--ivory);
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+  }
+  .scene.active { display: block; }
+
+  /* Subtle background rings matching HeroSection */
+  .bg-rings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(240, 237, 228, 0.85);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--teal);
+  }
+  .eyebrow--orange .dot { background: var(--orange); }
+
+  /* Progress rail at bottom */
+  #timeline-rail {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 4px;
+    background: rgba(23, 40, 36, 0.08);
+    z-index: 90;
+  }
+  #timeline-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green), var(--orange));
+  }
+
+  /* ===================== SCENE 1: HOOK ===================== */
+  #scene-1 { background: var(--ivory); padding: 64px 72px; }
+  .s1-grid {
+    position: relative; z-index: 2;
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center;
+    height: 100%;
+  }
+  .s1-headline {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 62px;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    margin-top: 22px;
+  }
+  .s1-line { display: block; will-change: transform, opacity; }
+  .s1-line--accent { color: var(--green); }
+  .s1-line--warn { color: var(--orange-dark); }
+  .s1-sub {
+    margin-top: 24px;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 500px;
+  }
+  .s1-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 24px;
+    border-radius: 22px;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 60px rgba(23, 40, 36, 0.08);
+  }
+  .frag-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    border: 1px solid rgba(23, 40, 36, 0.1);
+    box-shadow: 0 8px 20px rgba(23, 40, 36, 0.05);
+    position: relative;
+    overflow: hidden;
+  }
+  .frag-card::before {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  }
+  .frag-card--1::before { background: var(--forest); }
+  .frag-card--2::before { background: var(--teal); }
+  .frag-card--3::before { background: var(--orange); }
+  .frag-card--4::before { background: var(--sage); }
+  .frag-dept {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .frag-tag {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(252, 76, 2, 0.1); color: var(--orange-dark);
+  }
+  .frag-name {
+    margin-top: 12px; font-family: var(--font-display);
+    font-size: 16px; font-weight: 700; color: var(--forest);
+  }
+  .frag-id {
+    margin-top: 6px; font-family: var(--font-mono);
+    font-size: 11px; color: var(--muted);
+  }
+  .frag-addr {
+    margin-top: 8px; font-size: 12px; color: #6E7D78;
+  }
+
+  /* ===================== SCENE 2: PIPELINE & UBID MINT ===================== */
+  #scene-2 { background: var(--ivory); padding: 34px 52px; }
+  .top-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 18px; position: relative; z-index: 3;
+  }
+  .top-title {
+    font-family: var(--font-display); font-weight: 800; font-size: 30px;
+    letter-spacing: -0.025em; color: var(--forest);
+  }
+  .pipeline-steps {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--cream); padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .p-step {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    padding: 5px 11px; border-radius: 999px; color: var(--muted);
+    transition: none;
+  }
+  .p-step.on {
+    background: var(--forest); color: #FFFFFF;
+  }
+  .p-step.done {
+    background: rgba(42, 123, 111, 0.16); color: var(--forest);
+  }
+
+  .s2-body {
+    display: grid; grid-template-columns: 1.55fr 0.9fr; gap: 28px;
+    align-items: center; height: 590px;
+  }
+  .s2-browser {
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid rgba(23, 40, 36, 0.14);
+    box-shadow: 0 22px 54px rgba(23, 40, 36, 0.12);
+    overflow: hidden;
+  }
+  .chrome-bar {
+    height: 28px;
+    background: #EAE6DC;
+    border-bottom: 1px solid rgba(23, 40, 36, 0.1);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px;
+  }
+  .chrome-dots { display: flex; gap: 6px; }
+  .chrome-dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(23, 40, 36, 0.22); }
+  .chrome-url {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    background: rgba(255, 255, 255, 0.72); padding: 2px 12px; border-radius: 999px;
+  }
+  .s2-screen-box {
+    position: relative; width: 736px; height: 414px; overflow: hidden; background: var(--ivory);
+  }
+  .s2-screen-box img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  }
+
+  .s2-sidebar {
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .spec-card {
+    background: #FFFFFF; border-radius: 14px; padding: 16px 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 24px rgba(23, 40, 36, 0.05);
+  }
+  .spec-card--locked {
+    border-color: var(--teal);
+    background: linear-gradient(135deg, #FFFFFF 0%, #EEF6F3 100%);
+    box-shadow: 0 14px 32px rgba(42, 123, 111, 0.16);
+  }
+  .spec-kicker {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 0.08em; color: var(--green); text-transform: uppercase;
+  }
+  .spec-val {
+    margin-top: 6px; font-family: var(--font-display); font-size: 17px;
+    font-weight: 700; color: var(--forest);
+  }
+  .spec-code {
+    margin-top: 6px; font-family: var(--font-mono); font-size: 12px;
+    color: var(--muted); line-height: 1.45;
+  }
+  .score-bar-track {
+    margin-top: 10px; height: 8px; border-radius: 999px;
+    background: rgba(23, 40, 36, 0.1); overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--teal), var(--orange));
+  }
+  .ubid-badge {
+    margin-top: 10px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 10px;
+    background: var(--forest); color: #FFFFFF;
+    font-family: var(--font-mono); font-size: 15px; font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  /* ===================== SCENES 3 & 4: LIVE APP SHOWCASE ===================== */
+  #scene-3, #scene-4 { background: var(--ivory); padding: 20px 56px; }
+  .app-shell-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 12px;
+  }
+  .app-shell-title {
+    font-family: var(--font-display); font-weight: 800; font-size: 30px;
+    letter-spacing: -0.025em; color: var(--forest); margin-top: 6px;
+  }
+  .module-pill {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    padding: 7px 14px; border-radius: 10px;
+    background: var(--forest); color: #FFFFFF;
+  }
+  .module-pill--orange { background: var(--orange-dark); }
+
+  .browser-stage {
+    position: relative;
+    width: 976px;
+    margin: 0 auto;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid rgba(23, 40, 36, 0.16);
+    box-shadow: 0 22px 58px rgba(23, 40, 36, 0.13);
+    overflow: hidden;
+  }
+  .screen-img-wrap {
+    position: relative;
+    width: 976px;
+    height: 549px;
+    overflow: hidden;
+    background: #FFFFFF;
+  }
+  .screen-img-wrap img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    transform-origin: center center;
+  }
+
+  /* Simulated Crisp Vector Cursor */
+  .sim-cursor {
+    position: absolute;
+    width: 28px; height: 28px;
+    z-index: 40;
+    pointer-events: none;
+    transform: translate(-4px, -2px);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+  }
+  .click-ripple {
+    position: absolute;
+    width: 56px; height: 56px;
+    margin-left: -28px; margin-top: -28px;
+    border-radius: 50%;
+    border: 3px solid var(--orange);
+    background: rgba(252, 76, 2, 0.16);
+    z-index: 38;
+    pointer-events: none;
+    display: none;
+  }
+
+  .floating-toast {
+    position: absolute; right: 24px; bottom: 22px; z-index: 45;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 18px; border-radius: 12px;
+    background: var(--forest); color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 14px 36px rgba(19, 34, 31, 0.35);
+    font-size: 13px; font-weight: 600;
+  }
+  .toast-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--teal); color: #FFFFFF;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800;
+  }
+  .floating-callout {
+    position: absolute; left: 260px; bottom: 20px; z-index: 35;
+    padding: 9px 15px; border-radius: 10px;
+    background: rgba(23, 40, 36, 0.92); color: #F7F5EF;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+  }
+
+  /* ===================== SCENE 5: FINALE & POSTER ===================== */
+  #scene-5 {
+    background: radial-gradient(circle at 75% 20%, rgba(42, 123, 111, 0.24) 0%, rgba(19, 34, 31, 0) 55%),
+                var(--forest-dark);
+    color: #F7F5EF;
+    padding: 58px 72px;
+  }
+  .s5-inner {
+    height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .eyebrow--dark {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #B4D8CC;
+  }
+  .eyebrow--dark .dot { background: #5BD1B7; }
+  .s5-headline {
+    margin-top: 18px;
+    font-family: var(--font-display); font-weight: 800; font-size: 52px;
+    line-height: 1.07; letter-spacing: -0.03em; color: #FFFFFF;
+  }
+  .s5-sub {
+    margin-top: 12px; font-size: 18px; color: #B8C8C2;
+  }
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+    margin: 22px 0;
+  }
+  .kpi-card {
+    padding: 24px 22px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+  }
+  .kpi-num {
+    font-family: var(--font-display); font-weight: 800; font-size: 40px;
+    letter-spacing: -0.02em; color: #FFFFFF;
+  }
+  .kpi-num--accent { color: #FF783D; }
+  .kpi-label {
+    margin-top: 8px; font-size: 14px; font-weight: 600; color: #DCE6E2;
+  }
+  .kpi-note {
+    margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: #95AFA7;
+  }
+  .s5-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .brand-lockup {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .brand-hex {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--orange);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-name {
+    font-family: var(--font-display); font-weight: 800; font-size: 26px;
+    color: #FFFFFF; letter-spacing: -0.02em;
+  }
+  .brand-tag { font-size: 14px; color: #B4D8CC; }
+  .stack-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stack-pill {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #E2ECE8;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ===================== SCENE 1: HOOK (0.00s - 3.70s) ===================== -->
+  <section id="scene-1" class="scene">
+    <svg class="bg-rings" viewBox="0 0 1280 720" fill="none">
+      <circle cx="980" cy="360" r="240" stroke="#172824" stroke-opacity="0.06" stroke-width="1.5"/>
+      <circle cx="980" cy="360" r="360" stroke="#172824" stroke-opacity="0.05" stroke-width="1"/>
+      <circle cx="980" cy="360" r="490" stroke="#172824" stroke-opacity="0.04" stroke-width="1"/>
+    </svg>
+    <div class="s1-grid">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>GOVERNMENT REGISTRY INTELLIGENCE</div>
+        <h1 class="s1-headline">
+          <span id="s1-l1" class="s1-line">One business.</span>
+          <span id="s1-l2" class="s1-line">Four portals.</span>
+          <span id="s1-l3" class="s1-line s1-line--warn">Zero shared IDs.</span>
+        </h1>
+        <p id="s1-sub" class="s1-sub">
+          GST, Municipal, Labour, and Industry registries each store the same shop differently — fracturing compliance, lineage, and risk tracking.
+        </p>
+      </div>
+      <div class="s1-cards" id="s1-cards">
+        <div class="frag-card frag-card--1" id="fc-1">
+          <div class="frag-dept"><span>GST Registry</span><span class="frag-tag">UNLINKED</span></div>
+          <div class="frag-name">Siliguri Flower Pvt Ltd</div>
+          <div class="frag-id">GST-29AAXCS1234F1Z5</div>
+          <div class="frag-addr">Hill Cart Rd, Siliguri 734001</div>
+        </div>
+        <div class="frag-card frag-card--2" id="fc-2">
+          <div class="frag-dept"><span>Municipal Licence</span><span class="frag-tag">VARIANT</span></div>
+          <div class="frag-name">S. Flower &amp; Sons</div>
+          <div class="frag-id">MUN-SLG-2019-04421</div>
+          <div class="frag-addr">Ward 11, Hill Cart Road</div>
+        </div>
+        <div class="frag-card frag-card--3" id="fc-3">
+          <div class="frag-dept"><span>Labour Registration</span><span class="frag-tag">MISMATCH</span></div>
+          <div class="frag-name">Siliguri Flower Private Limited</div>
+          <div class="frag-id">LBR-WB-SLG-7892-A</div>
+          <div class="frag-addr">Siliguri, West Bengal</div>
+        </div>
+        <div class="frag-card frag-card--4" id="fc-4">
+          <div class="frag-dept"><span>Industry Records</span><span class="frag-tag">SILOED</span></div>
+          <div class="frag-name">Siliguri Flower Pvt. Ltd.</div>
+          <div class="frag-id">IND-SLG-FL-2021-883</div>
+          <div class="frag-addr">PIN 734001 · Active</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCENE 2: NORMALISE & MINT UBID (3.70s - 8.96s) ===================== -->
+  <section id="scene-2" class="scene">
+    <div class="top-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>01 / ENTITY RESOLUTION ENGINE</div>
+        <div class="top-title" style="margin-top:6px;">Normalise. Score. Assign one permanent UBID.</div>
+      </div>
+      <div class="pipeline-steps">
+        <span class="p-step" id="ps-1">INGEST</span>
+        <span class="p-step" id="ps-2">NORMALISE</span>
+        <span class="p-step" id="ps-3">BLOCK</span>
+        <span class="p-step" id="ps-4">TF-IDF + FUZZY</span>
+        <span class="p-step" id="ps-5">MINT UBID</span>
+      </div>
+    </div>
+    <div class="s2-body">
+      <div class="s2-browser">
+        <div class="chrome-bar">
+          <div class="chrome-dots"><span></span><span></span><span></span></div>
+          <div class="chrome-url">infralink.local · Live Merge Preview</div>
+          <div style="width:36px;"></div>
+        </div>
+        <div class="s2-screen-box">
+          <img id="s2-img-norm" src="assets/screens/landing-hero-1.png" alt="Normalising four records" />
+          <img id="s2-img-uni" src="assets/screens/landing-hero-unified.png" alt="Unified UBID identity" />
+        </div>
+      </div>
+      <div class="s2-sidebar">
+        <div class="spec-card" id="sp-norm">
+          <div class="spec-kicker">Step 1 · Canonical Normalization</div>
+          <div class="spec-val">Suffix &amp; Address Hygiene</div>
+          <div class="spec-code">Pvt. Ltd. / Private Limited → <strong>pvt ltd</strong><br/>PIN [1-8]\d{5} · PAN · GSTIN · 10-digit Phone</div>
+        </div>
+        <div class="spec-card" id="sp-score">
+          <div class="spec-kicker">Step 2 · Multi-Signal Matching</div>
+          <div class="spec-val">Char N-Gram TF-IDF (60%) + Fuzzy (40%)</div>
+          <div class="score-bar-track"><div class="score-bar-fill" id="s2-bar" style="width:0%"></div></div>
+          <div class="spec-code" id="s2-gate-txt">Threshold Policy: AUTO_MERGE &ge; 0.85 · REVIEW 0.70–0.85</div>
+        </div>
+        <div class="spec-card" id="sp-ubid">
+          <div class="spec-kicker">Step 3 · Cryptographic Registry ID</div>
+          <div class="spec-val">Crockford Base32 · Luhn Mod-32</div>
+          <div class="ubid-badge" id="s2-ubid-badge">UBID · PENDING...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCENE 3: KNOWLEDGE GRAPH -> UBID PROFILE (8.96s - 12.65s) ===================== -->
+  <section id="scene-3" class="scene">
+    <div class="app-shell-header">
+      <div>
+        <div class="eyebrow"><span class="dot"></span>02 / ACTIVE GRAPH &amp; PROFILE LINEAGE</div>
+        <div class="app-shell-title" id="s3-title">Inspect multi-department links &amp; every golden record.</div>
+      </div>
+      <div class="module-pill" id="s3-pill">Knowledge Graph · @xyflow/react</div>
+    </div>
+    <div class="browser-stage">
+      <div class="chrome-bar">
+        <div class="chrome-dots"><span></span><span></span><span></span></div>
+        <div class="chrome-url" id="s3-url">http://localhost:5173/dashboard · Knowledge Graph</div>
+        <div style="width:36px;"></div>
+      </div>
+      <div class="screen-img-wrap">
+        <img id="s3-img-graph" src="assets/screens/dash-graph.png" alt="Knowledge Graph" />
+        <img id="s3-img-ubid" src="assets/screens/dash-ubid.png" alt="UBID Profile" />
+        <div class="click-ripple" id="s3-ripple"></div>
+        <svg class="sim-cursor" id="s3-cursor" viewBox="0 0 28 28" fill="none">
+          <path d="M4 3L11.5 23L14.8 14.8L23 11.5L4 3Z" fill="#172824" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCENE 4: HUMAN REVIEW & RISK SCANNER (12.65s - 17.91s) ===================== -->
+  <section id="scene-4" class="scene">
+    <div class="app-shell-header">
+      <div>
+        <div class="eyebrow eyebrow--orange"><span class="dot"></span>03 / GOVERNANCE &amp; RISK INTELLIGENCE</div>
+        <div class="app-shell-title" id="s4-title">Human-in-the-loop review protects against bad merges.</div>
+      </div>
+      <div class="module-pill module-pill--orange" id="s4-pill">Reviewer Panel · Active Governance</div>
+    </div>
+    <div class="browser-stage">
+      <div class="chrome-bar">
+        <div class="chrome-dots"><span></span><span></span><span></span></div>
+        <div class="chrome-url" id="s4-url">http://localhost:5173/dashboard · Reviewer Panel</div>
+        <div style="width:36px;"></div>
+      </div>
+      <div class="screen-img-wrap">
+        <img id="s4-img-review" src="assets/screens/dash-reviewer.png" alt="Reviewer Panel" />
+        <img id="s4-img-risk" src="assets/screens/dash-risk.png" alt="Risk Intelligence" />
+        <div class="floating-toast" id="s4-toast" style="display:none;">
+          <span class="toast-check">&#10003;</span>
+          <span>Merged MCA "Asian Paints Ltd" &harr; LABOUR "Asian Paints" &middot; Audit Log Recorded</span>
+        </div>
+        <div class="click-ripple" id="s4-ripple"></div>
+        <svg class="sim-cursor" id="s4-cursor" viewBox="0 0 28 28" fill="none">
+          <path d="M4 3L11.5 23L14.8 14.8L23 11.5L4 3Z" fill="#FC4C02" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SCENE 5: VERIFIED SCALE PAYOFF (17.91s - 21.60s) ===================== -->
+  <section id="scene-5" class="scene">
+    <div class="s5-inner">
+      <div>
+        <div class="eyebrow eyebrow--dark"><span class="dot"></span>AUDITED LOCAL SYSTEM METRICS</div>
+        <h2 class="s5-headline">Built for real registries.<br/>Verified end-to-end.</h2>
+        <p class="s5-sub">Traceable audit trails, zero source-system mutation, and verified million-row scalability.</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-num" id="k-rec">0</div>
+          <div class="kpi-label">Business Records Linked</div>
+          <div class="kpi-note">7.08 GB local entitynet.db</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num" id="k-ubid">0</div>
+          <div class="kpi-label">Permanent UBID Profiles</div>
+          <div class="kpi-note">71,987 multi-record clusters</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num" id="k-ing">0</div>
+          <div class="kpi-label">Rows / Sec TSV Ingest</div>
+          <div class="kpi-note">Chunked SQLite pipeline</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num kpi-num--accent" id="k-test">0 / 42</div>
+          <div class="kpi-label">Pytest Suite Passing</div>
+          <div class="kpi-note">Norm · ER · UBID · API</div>
+        </div>
+      </div>
+      <div class="s5-footer">
+        <div class="brand-lockup">
+          <div class="brand-hex">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#FFFFFF" stroke-width="2.4" fill="none"/>
+              <circle cx="12" cy="12" r="2.6" fill="#FFFFFF"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Infralink</div>
+            <div class="brand-tag">One Business. Four Records. One Identity.</div>
+          </div>
+        </div>
+        <div class="stack-pills">
+          <span class="stack-pill">React 19 + Vite 8</span>
+          <span class="stack-pill">FastAPI + SQLAlchemy</span>
+          <span class="stack-pill">TF-IDF + Fuzzy</span>
+          <span class="stack-pill">@xyflow/react</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="timeline-rail"><div id="timeline-fill"></div></div>
+</div>
+
+<script>
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const prog = (t, t0, t1) => clamp((t - t0) / Math.max(1e-6, t1 - t0));
+  const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const easeInOut = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+
+  const scenes = [
+    document.getElementById('scene-1'),
+    document.getElementById('scene-2'),
+    document.getElementById('scene-3'),
+    document.getElementById('scene-4'),
+    document.getElementById('scene-5'),
+  ];
+
+  function setActiveScene(idx) {
+    scenes.forEach((s, i) => {
+      if (i === idx) s.classList.add('active');
+      else s.classList.remove('active');
+    });
+  }
+
+  function reveal(el, p, yShift = 22) {
+    const e = easeOutCubic(p);
+    el.style.opacity = String(e);
+    el.style.transform = `translateY(${((1 - e) * yShift).toFixed(2)}px)`;
+  }
+
+  window.__seek = function(t) {
+    const TOTAL = 21.60;
+    document.getElementById('timeline-fill').style.width = `${(clamp(t / TOTAL) * 100).toFixed(2)}%`;
+
+    // Scene 1: 0.00 - 3.70
+    if (t < 3.70) {
+      setActiveScene(0);
+      reveal(document.getElementById('s1-l1'), prog(t, 0.05, 0.45), 26);
+      reveal(document.getElementById('s1-l2'), prog(t, 0.65, 1.05), 26);
+      reveal(document.getElementById('s1-l3'), prog(t, 1.48, 1.88), 28);
+      reveal(document.getElementById('s1-sub'), prog(t, 1.75, 2.25), 16);
+
+      const tilts = [-1.8, 1.4, -1.2, 1.7];
+      ['fc-1', 'fc-2', 'fc-3', 'fc-4'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        const p = prog(t, 0.25 + i * 0.34, 0.70 + i * 0.34);
+        const e = easeOutCubic(p);
+        const settle = prog(t, 2.45, 3.45);
+        const rot = tilts[i] * (1 - easeInOut(settle));
+        el.style.opacity = String(e);
+        el.style.transform = `translateY(${((1 - e) * 28).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+      });
+      return;
+    }
+
+    // Scene 2: 3.70 - 8.96 (strong lock beat at 6.34s)
+    if (t < 8.96) {
+      setActiveScene(1);
+      const locked = t >= 6.34;
+      const pEnter = easeOutCubic(prog(t, 3.70, 4.15));
+      document.querySelector('#scene-2 .s2-body').style.opacity = String(pEnter);
+
+      const stageIdx = t < 4.5 ? 1 : t < 5.3 ? 2 : t < 6.34 ? 3 : 4;
+      for (let k = 1; k <= 5; k++) {
+        const ps = document.getElementById(`ps-${k}`);
+        ps.className = 'p-step' + (k <= stageIdx ? ' done' : '') + (k === stageIdx + 1 || (locked && k === 5) ? ' on' : '');
+      }
+
+      // Cross-swap screen cleanly around 6.18 -> 6.42 without long muddy overlap
+      const swap = prog(t, 6.22, 6.46);
+      document.getElementById('s2-img-norm').style.opacity = String(1 - swap);
+      document.getElementById('s2-img-uni').style.opacity = String(swap);
+      const z = locked ? 1.0 + 0.08 * easeOutCubic(prog(t, 6.34, 8.20)) : 1.0;
+      document.getElementById('s2-img-uni').style.transform = `scale(${z.toFixed(3)})`;
+      document.getElementById('s2-img-uni').style.transformOrigin = '74% 58%';
+
+      const barPct = easeOutCubic(prog(t, 4.20, 6.20)) * 92;
+      document.getElementById('s2-bar').style.width = `${barPct.toFixed(1)}%`;
+
+      const ubidCard = document.getElementById('sp-ubid');
+      const badge = document.getElementById('s2-ubid-badge');
+      if (locked) {
+        ubidCard.className = 'spec-card spec-card--locked';
+        badge.textContent = 'UBID IN-7K4M2Q9X5T6A ✓';
+        badge.style.background = '#2A7B6F';
+        document.getElementById('s2-gate-txt').innerHTML = 'Clustered 4 sources · Score &ge; 0.85 <strong>AUTO_MERGE</strong>';
+      } else {
+        ubidCard.className = 'spec-card';
+        badge.textContent = 'SCORING CANDIDATES...';
+        badge.style.background = '#172824';
+        document.getElementById('s2-gate-txt').innerHTML = 'Threshold Policy: AUTO_MERGE &ge; 0.85 · REVIEW 0.70–0.85';
+      }
+      return;
+    }
+
+    // Scene 3: 8.96 - 12.65 (Graph -> click UBID Profile at 10.75s)
+    if (t < 12.65) {
+      setActiveScene(2);
+      const sw = prog(t, 10.78, 10.98);
+      const isProfile = t >= 10.88;
+
+      const gImg = document.getElementById('s3-img-graph');
+      const uImg = document.getElementById('s3-img-ubid');
+      gImg.style.opacity = String(1 - sw);
+      uImg.style.opacity = String(sw);
+
+      // Gentle zoom on Graph (before swap) & UBID Profile (after swap)
+      const gz = 1 + 0.06 * easeOutCubic(prog(t, 8.96, 10.75));
+      gImg.style.transform = `scale(${gz.toFixed(3)})`;
+      gImg.style.transformOrigin = '58% 52%';
+      const uz = 1 + 0.04 * easeOutCubic(prog(t, 10.90, 12.65));
+      uImg.style.transform = `scale(${uz.toFixed(3)})`;
+      uImg.style.transformOrigin = '65% 42%';
+
+      // Cursor travels from center (580,300) -> sidebar UBID Profile tab (80, 154) around t=10.10..10.75
+      const cp = easeInOut(prog(t, 9.75, 10.65));
+      const cx = 580 + (80 - 580) * cp;
+      const cy = 300 + (154 - 300) * cp;
+      const cur = document.getElementById('s3-cursor');
+      cur.style.left = `${cx.toFixed(1)}px`;
+      cur.style.top = `${cy.toFixed(1)}px`;
+      cur.style.display = t < 11.45 ? 'block' : 'none';
+
+      // Click ripple at 10.70 - 11.10
+      const rip = document.getElementById('s3-ripple');
+      if (t >= 10.68 && t <= 11.12) {
+        const rp = prog(t, 10.68, 11.12);
+        rip.style.display = 'block';
+        rip.style.left = '80px'; rip.style.top = '154px';
+        rip.style.transform = `scale(${(0.3 + rp * 1.1).toFixed(2)})`;
+        rip.style.opacity = String(1 - rp);
+      } else {
+        rip.style.display = 'none';
+      }
+
+      document.getElementById('s3-title').textContent = isProfile
+        ? 'Every linked department record unified under one golden UBID.'
+        : 'Inspect multi-department links across the live Knowledge Graph.';
+      document.getElementById('s3-pill').textContent = isProfile ? 'UBID Profile · IN-6NEAOARSNVYDA' : 'Knowledge Graph · @xyflow/react';
+      document.getElementById('s3-url').textContent = isProfile
+        ? 'http://localhost:5173/dashboard · UBID Profile'
+        : 'http://localhost:5173/dashboard · Knowledge Graph';
+      return;
+    }
+
+    // Scene 4: 12.65 - 17.91 (Reviewer Confirm click at 13.85s -> Risk at 15.28s)
+    if (t < 17.91) {
+      setActiveScene(3);
+      const sw = prog(t, 15.20, 15.42);
+      const isRisk = t >= 15.30;
+
+      document.getElementById('s4-img-review').style.opacity = String(1 - sw);
+      document.getElementById('s4-img-risk').style.opacity = String(sw);
+
+      // Cursor glides directly onto Confirm Merge button (x=880px, y=184px inside 976x549 wrap)
+      const cp = easeInOut(prog(t, 12.90, 13.75));
+      const cx = 560 + (880 - 560) * cp;
+      const cy = 330 + (184 - 330) * cp;
+      const cur = document.getElementById('s4-cursor');
+      cur.style.left = `${cx.toFixed(1)}px`;
+      cur.style.top = `${cy.toFixed(1)}px`;
+      cur.style.display = t < 15.10 ? 'block' : 'none';
+
+      const rip = document.getElementById('s4-ripple');
+      if (t >= 13.82 && t <= 14.32) {
+        const rp = prog(t, 13.82, 14.32);
+        rip.style.display = 'block';
+        rip.style.left = '880px'; rip.style.top = '184px';
+        rip.style.transform = `scale(${(0.3 + rp * 1.15).toFixed(2)})`;
+        rip.style.opacity = String(1 - rp);
+      } else {
+        rip.style.display = 'none';
+      }
+
+      const toast = document.getElementById('s4-toast');
+      if (t >= 13.95 && t < 15.22) {
+        const tp = easeOutCubic(prog(t, 13.95, 14.22));
+        toast.style.display = 'flex';
+        toast.style.opacity = String(tp);
+        toast.style.transform = `translateY(${((1 - tp) * 14).toFixed(1)}px)`;
+      } else {
+        toast.style.display = 'none';
+      }
+
+      document.getElementById('s4-title').textContent = isRisk
+        ? 'Live anomaly detection & cross-department risk scoring.'
+        : 'Human-in-the-loop review protects against bad merges.';
+      document.getElementById('s4-pill').textContent = isRisk
+        ? 'Risk Intelligence · Anomaly Scanner'
+        : 'Reviewer Panel · Active Governance';
+      document.getElementById('s4-url').textContent = isRisk
+        ? 'http://localhost:5173/dashboard · Risk Intelligence'
+        : 'http://localhost:5173/dashboard · Reviewer Panel';
+      return;
+    }
+
+    // Scene 5: 17.91 - 21.60 (Verified Scale Finale + Poster Frame)
+    setActiveScene(4);
+    const kp = easeOutCubic(prog(t, 17.95, 19.10));
+    const rec = Math.round(1732551 * kp).toLocaleString('en-US');
+    const ubid = Math.round(1562667 * kp).toLocaleString('en-US');
+    const ing = Math.round(10224 * kp).toLocaleString('en-US');
+    const tst = Math.round(42 * kp);
+
+    document.getElementById('k-rec').textContent = rec;
+    document.getElementById('k-ubid').textContent = ubid;
+    document.getElementById('k-ing').textContent = `${ing}`;
+    document.getElementById('k-test').textContent = `${tst} / 42`;
+  };
+
+  window.__seek(19.8);
+</script>
+</body>
+</html>

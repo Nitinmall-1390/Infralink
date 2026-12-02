@@ -1,39 +1,76 @@
 <div align="center">
 
-```
+```text
      ██╗███╗   ██╗███████╗██████╗  █████╗ ██╗      ██╗██╗  ██╗
      ██║████╗  ██║██╔════╝██╔══██╗██╔══██╗██║      ██║██║ ██╔╝
      ██║██╔██╗ ██║█████╗  ██████╔╝███████║██║      ██║█████╔╝
      ██║██║╚██╗██║██╔══╝  ██╔══██╗██╔══██║██║      ██║██╔═██╗
-     ██║██║ ╚████║██║     ██║  ██║██║  ██║███████╗██║██║  ██╗
-     ╚═╝╚═╝  ╚═══╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝╚═╝  ╚═╝
-
-      UNIFIED BUSINESS IDENTITY & ACTIVE INTELLIGENCE PLATFORM
+     ██║██║ ╚████║██║     ██║  ██║██║  ██║███████╗ ██║██║  ██╗
+     ╚═╝╚═╝  ╚═══╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝ ╚═╝╚═╝  ╚═╝
 ```
 
-**One Business. Four Records. One Identity.**  
-<sub>Cross-department entity resolution, permanent UBID assignment, and governance intelligence for government registries</sub>
+### **One Business. Four Records. One Identity.**
+*Cross-department entity resolution, cryptographic UBID minting, and governance intelligence for fragmented registries.*
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React_19-Vite_8-172824?style=flat-square&logo=react&logoColor=61DAFB" alt="React 19 + Vite 8" />
+  <img src="https://img.shields.io/badge/Pytest-42%2F42_Passing-2A7B6F?style=flat-square&logo=pytest&logoColor=white" alt="42/42 Pytest Passing" />
+  <img src="https://img.shields.io/badge/UBID-Crockford_Luhn--32-FC4C02?style=flat-square" alt="Crockford Base32 Luhn-32" />
+</p>
+
+<p>
+  <a href="#why-infralink">The Problem</a> ·
+  <a href="#resolution-pipeline">Architecture</a> ·
+  <a href="#dashboard-modules">Platform Modules</a> ·
+  <a href="#verified-metrics">Verified Benchmarks</a> ·
+  <a href="#quickstart">Quickstart</a>
+</p>
+
+<br/>
+
+<a href="./brag-output/brag.mp4">
+  <img src="./docs/infralink-demo.gif" alt="Infralink End-to-End Platform Demo" width="100%" />
+</a>
+
+<sub>
+  <strong>Watch with audio:</strong> <a href="./brag-output/brag.mp4">Full HD Launch Video (<code>brag-output/brag.mp4</code>)</a> ·
+  <a href="./brag-output/brag.jpg">Poster Still</a> ·
+  <a href="./brag-output/brag-plan.md">Storyboard</a>
+  <br/>
+  <em>Background track: "Happy Beats / Business Moves Vol. 11" by Sascha Ende (<a href="https://ende.app/en">ende.app</a>, CC BY 4.0) · UI SFX (CC0)</em>
+</sub>
 
 </div>
 
 ---
 
-## Overview
+## Why Infralink
 
-Business records across GST portals, municipal trade licences, labour registrations, FSSAI, MCA filings, and industry databases often describe the same real-world enterprise with inconsistent spellings, abbreviations, transliterations, addresses, or missing contact fields. **Infralink** operates as an intelligence overlay on top of existing registries — without modifying source systems — to unify fragmented records into a single permanent **Unique Business Identifier (UBID)**.
+Every real-world enterprise leaves fragmented trails across **GST portals**, **Municipal Trade Licences**, **Labour Registrations**, **MCA filings**, **FSSAI**, and **Industry databases** — under mismatched legal suffixes, punctuation variants, or incomplete addresses.
 
-For full problem context and design specifications, see [`PROBLEM_STATEMENT.md`](./PROBLEM_STATEMENT.md), [`DESIGN.md`](./DESIGN.md), and the latest verification report in [`INFRALINK_FINAL_AUDIT_REPORT.md`](./INFRALINK_FINAL_AUDIT_REPORT.md).
+**Infralink** acts as a non-invasive intelligence overlay on top of existing departmental databases — resolving duplicate records into one **permanent Unique Business Identifier (UBID)** without altering legacy source systems.
+
+| Source Registry | Raw Fragmented Record | Canonicalized Form | Assigned Identity |
+|---|---|---|---|
+| **GST Registry** | `Siliguri Flower Pvt Ltd` | `siliguri flower pvt ltd` | `IN-7K4M2Q9X5T6A` |
+| **Municipal Licence** | `S. Flower & Sons` | `s flower sons` + address/PIN block | `IN-7K4M2Q9X5T6A` |
+| **Labour Registration** | `Siliguri Flower Private Limited` | `siliguri flower pvt ltd` | `IN-7K4M2Q9X5T6A` |
+| **Industry Records** | `Siliguri Flower Pvt. Ltd.` | `siliguri flower pvt ltd` | `IN-7K4M2Q9X5T6A` |
+
+> Full architectural analysis and audit findings live in [`PROBLEM_STATEMENT.md`](./PROBLEM_STATEMENT.md), [`DESIGN.md`](./DESIGN.md), and [`INFRALINK_FINAL_AUDIT_REPORT.md`](./INFRALINK_FINAL_AUDIT_REPORT.md).
 
 ---
 
-## Core Architecture
+## Resolution Pipeline
 
-```
+```text
   ┌─────────────────────────────────────────────────────────────────────┐
-  │                        FRONTEND (React 19 + Vite 8)                 │
+  │                   FRONTEND (React 19 + Vite 8 + XYFlow)             │
   │  Editorial Landing Page (src/components/landing/new/*)              │
-  │  6-Module Operator Dashboard (Entity Resolution, Knowledge Graph,   │
-  │  UBID Profile, Human Review, Analytics Query, Risk Intelligence)    │
+  │  6-Module Operator Dashboard (Resolution · Graph · UBID · Review ·  │
+  │  Analytics Query · Risk Intelligence · 10-Language UI · Exports)    │
   └───────────────────────────────┬─────────────────────────────────────┘
                                   │ REST / CORS (http://127.0.0.1:8000)
   ┌───────────────────────────────▼─────────────────────────────────────┐
@@ -59,92 +96,90 @@ For full problem context and design specifications, see [`PROBLEM_STATEMENT.md`]
 
 ---
 
-## Implemented Modules & Key Capabilities
+## Dashboard Modules
 
-### Landing & Operator Dashboard (`src/`)
-- **Landing Experience (`src/components/landing/new/`):** `NewNavbar`, `HeroSection` with `DatabaseMergeViz`, `ProblemSection`, `HowItWorksSection`, `CapabilitiesSection`, `IntelligenceSection`, `HumanReviewSection`, `ResultsSection`, `FinalCTASection`, and `NewFooter`.
-- **Interactive Dashboard (`src/components/dashboard/`):**
-  - `EntityResolution` & `CSVUpload` — Multi-department CSV ingestion, live sample dataset download, and interactive merge/reject queue.
-  - `GraphVisualization` — Interactive `@xyflow/react` hierarchical entity -> department -> raw source record explorer.
-  - `UBIDProfile` — Searchable canonical profile viewer with anchor details, linked department records, events, audit log timeline, and deduplication trigger.
-  - `ReviewerPanel` — Side-by-side human governance for borderline matches and orphaned compliance events.
-  - `AnalyticsPanel` — Cross-department compliance filtering by lifecycle status, pincode, and missing event windows.
-  - `RiskIntelligence` & `ExportMenu` — Anomaly/risk scanner dashboard and CSV/printable HTML report exports.
-  - Multi-language selector (`src/i18n/translations.js` supporting 10 languages) and theme toggle.
-
-### Resolution, UBID & Ingestion Backends
-- **EntityNet UI Backend (`backend2/backend2/entitynet-backend/`):** Full dashboard API (`/api/upload`, `/api/match`, `/api/cluster`, `/api/review`, `/api/ubid`, `/api/lookup`, `/api/analytics/*`, `/api/anomalies/*`, `/api/events/*`, `/api/export/*`, `/api/lifecycle/*`, `/api/notifications/*`, `/api/graph/*`) with incremental upload matching (`O(upload)`), paginated queries, SQLite/PostgreSQL dual engine support, and optional Redis RQ background jobs.
-- **National Resolution Core (`backend/`):** Modular resolution engine (`ResolutionEngine`), document parsers (`parse_gst_invoice_text`, `parse_fssai_license_text`, `parse_mca_filing_text`), `NationalClusterer`, `UBIDAlias` merge redirection, and batch endpoint (`/api/resolve/batch`).
+| Module | Source File | What It Does |
+|---|---|---|
+| **Entity Resolution & Ingestion** | [`EntityResolution.jsx`](./src/components/dashboard/EntityResolution.jsx) · [`CSVUpload.jsx`](./src/components/dashboard/CSVUpload.jsx) | Multi-department CSV drag-and-drop upload, live sample download, incremental `O(upload)` blocking/matching, and merge/reject actions |
+| **Knowledge Graph** | [`GraphVisualization.jsx`](./src/components/dashboard/GraphVisualization.jsx) | Interactive `@xyflow/react` hierarchy expanding from UBID registry hubs down to department nodes and individual registrations |
+| **UBID Profile** | [`UBIDProfile.jsx`](./src/components/dashboard/UBIDProfile.jsx) | Searchable golden record with canonical legal attributes, anchor identifier, compliance events, audit timeline, and deduplication trigger |
+| **Reviewer Panel** | [`ReviewerPanel.jsx`](./src/components/dashboard/ReviewerPanel.jsx) | Human-in-the-loop governance queue for borderline similarity bands and orphaned event re-attachment |
+| **Analytics & Queries** | [`AnalyticsPanel.jsx`](./src/components/dashboard/AnalyticsPanel.jsx) | Cross-department filtering across lifecycle status, target pincode, and missing compliance event windows |
+| **Risk Intelligence & Exports** | [`RiskIntelligence.jsx`](./src/components/dashboard/RiskIntelligence.jsx) · [`ExportMenu.jsx`](./src/components/dashboard/ExportMenu.jsx) | Anomaly/dormancy risk scanner plus CSV and printable HTML intelligence reports |
 
 ---
 
-## Verified Repository Metrics & Test Results
+## Verified Metrics
 
-- **Automated Test Suite (`tests/`):** `42 / 42` pytest tests passing across normalization, blocking, parsers, entity resolution edge cases, Crockford Base32 Luhn mod-32 UBID integrity (10k-ID uniqueness + mutation/transposition detection), and isolated API workflows.
-- **Ingestion Benchmark (`slice.tsv`, 1,000 rows):** `10,224 rows/s` SQLite chunked ingestion.
-- **Linked Registry Snapshot (`entitynet.db`, 7.08 GB local dataset — excluded from Git):**
-  - `1,732,551` business records (`1,732,515` ingested + `36` sample records)
-  - `1,562,667` UBID profiles (`71,987` multi-record clusters, `1,490,680` singletons)
-  - `7,737,427` evaluated `MatchLink` pairs (`524,241` `AUTO_MERGE`, `5,276` `PENDING_REVIEW`, `7,207,910` `SKIPPED`)
+Measured directly against the repository test suites, ingestion scripts, and local registry database (`backend2/backend2/entitynet-backend/entitynet.db`):
 
-> **Note:** Large raw TSV datasets (`train_source1.tsv`, `test_source1.tsv`) and SQLite databases (`*.db`, `*.db-wal`, `*.db-shm`) are excluded via `.gitignore`. A compact `1,000`-row sample is provided in `slice.tsv`, along with `sample_business_records.csv` and `sample_gst_invoice.txt`.
+| Benchmark / Check | Verified Result | Notes |
+|---|---|---|
+| **Automated Test Suite (`tests/`)** | **`42 / 42` passing** | Normalization, ER edge cases A–K, 10k-UBID collision + Luhn-32 mutation checks, FastAPI endpoints |
+| **Frontend Build & Lint** | **`0` lint errors · clean build** | ESLint + Vite 8 production bundle (`npm run lint`, `npm run build`) |
+| **Streaming TSV Ingestion** | **`10,224 rows/s`** | Chunked SQLite ingestion benchmark on `slice.tsv` (`1,000` rows) |
+| **Linked Records (`entitynet.db`)** | **`1,732,551` records** | `1,732,515` baseline + `36` sample records (7.08 GB local DB, gitignored) |
+| **UBID Registry Coverage** | **`1,562,667` UBIDs** | `71,987` multi-record clusters + `1,490,680` singletons |
+| **Evaluated Record Pairs** | **`7,737,427` links** | `524,241` `AUTO_MERGE` · `5,276` `PENDING_REVIEW` · `7,207,910` `SKIPPED` |
+| **Live DB Endpoint Latency** | **`3ms – 396ms`** | Paginated `/api/notifications`, `/api/ubid`, `/api/review/pending`, `/api/anomalies` |
+
+> **Dataset Note:** Multi-gigabyte TSV dumps (`train_source1.tsv`, `test_source1.tsv`) and SQLite databases (`*.db*`) are excluded via `.gitignore`. Compact fixtures (`slice.tsv`, `sample_business_records.csv`, `sample_gst_invoice.txt`) are committed for immediate local testing.
 
 ---
 
 ## Quickstart
 
 ### Prerequisites
-- **Node.js** 18+ (tested with Node / Vite 8)
-- **Python** 3.11+
+- **Node.js** `18+` (tested with Node / Vite 8)
+- **Python** `3.11+`
 
 ### 1. Install Dependencies
 ```bash
-# Clone the repository
 git clone https://github.com/Nitinmall-1390/Infralink.git
 cd Infralink
 
-# Install frontend dependencies
+# Frontend
 npm install
 
-# Install backend dependencies
+# Backend (EntityNet UI API)
 cd backend2/backend2/entitynet-backend
 pip install -r requirements.txt
 cd ../../..
 ```
 
-### 2. Configure Environment (Optional)
-SQLite works out of the box with zero configuration. For PostgreSQL or Redis background workers:
+### 2. Optional Configuration
+SQLite runs out of the box with zero configuration. For PostgreSQL or Redis background workers:
 ```bash
 cp backend2/backend2/entitynet-backend/.env.example backend2/backend2/entitynet-backend/.env
 ```
 
-### 3. Run Both Frontend & Backend
+### 3. Start Platform (Backend + Frontend)
 ```powershell
-# Single command (Windows PowerShell / Batch):
+# Single command on Windows:
 npm start
 # or
 .\start-all.bat
 ```
-Or start services independently:
+Or run services separately:
 ```powershell
-# Terminal 1 — Backend API (http://localhost:8000, Swagger at /docs)
+# Terminal 1 — FastAPI Backend (http://127.0.0.1:8000, Swagger at /docs)
 .\start-backend.ps1
 
-# Terminal 2 — Frontend UI (http://localhost:5173)
+# Terminal 2 — React + Vite UI (http://localhost:5173)
 npm run dev
 ```
-*(Optional)* To run the newer National Core API instead:
+*(Optional)* Start the standalone National Core API on port `8001`:
 ```bash
 uvicorn backend.main:app --host 0.0.0.0 --port 8001 --reload
 ```
 
-### 4. Run Tests & Checks
+### 4. Run Tests & Verification
 ```bash
-# Backend unit, UBID, entity-resolution, and API tests (42 tests)
+# Pytest suite (42 tests: normalization, resolution edge cases, UBID checksums, API routes)
 python -m pytest tests/ -v
 
-# Frontend lint and production bundle
-npm run lint
+# Frontend lint & build
+npm test
 npm run build
 ```
 
@@ -152,7 +187,7 @@ npm run build
 
 ## Project Structure
 
-```
+```text
 Infralink/
 ├── backend/                          # National UBID core engine, document parsers & FastAPI routes
 ├── backend2/backend2/entitynet-backend/
@@ -160,6 +195,9 @@ Infralink/
 │   ├── scripts/                      # Streaming ingest, TF-IDF training, matching, clustering & validate.py
 │   └── run.py                        # Uvicorn dev launcher (port 8000)
 ├── data/                             # thresholds.json, blocking_rules.json & demo DB builder
+├── docs/
+│   └── infralink-demo.gif            # Looping README demo walkthrough
+├── brag-output/                      # Scored 720p launch video, Frame-0 poster, storyboard & share copy
 ├── src/
 │   ├── components/landing/new/       # Public editorial landing page sections
 │   ├── components/dashboard/         # 6 interactive governance & analytics modules
